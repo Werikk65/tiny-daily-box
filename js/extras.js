@@ -39,7 +39,7 @@ function playQuiz() {
     if (round === QUIZ.rounds) { finish(); return; }
     round += 1;
     $('#q-count', root).textContent = `${round}/${QUIZ.rounds}`;
-    const id = 1 + Math.floor(Math.random() * 493);
+    const id = 1 + Math.floor(Math.random() * DEX_MAX);
     const correct = typesOf(id);
     const answer = pick(correct);
     const options = shuffle([answer, ...shuffle(TYPES.filter((t) => !correct.includes(t))).slice(0, 3)]);

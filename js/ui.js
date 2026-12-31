@@ -148,7 +148,7 @@ function renderHome() {
         ${Array.from({ length: STREAK.length }, (_, i) =>
           `<span class="${i < cal.streak ? 'on' : ''}">${i === STREAK.length - 1 ? '🎁' : '🔥'}</span>`).join('')}
       </div>
-      <p class="hint">7 візитів — великий бонус. Пропуски нічого не&nbsp;спалюють&nbsp;🧡</p>
+      <p class="hint center">7 візитів — великий бонус<br>Пропуски нічого не&nbsp;спалюють&nbsp;🧡</p>
       <div class="calendar">
         ${CALENDAR.map((r, i) => `<div class="day${i < cal.claimed ? ' done' : ''}${cal.canClaim && i === cal.claimed % CALENDAR.length ? ' next' : ''}">
           <small>${i + 1}</small>${i < cal.claimed ? '✓' : r.gems ? '💎' : r.dust ? '🔮' : '✨'}</div>`).join('')}

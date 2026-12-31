@@ -1,5 +1,5 @@
 // Вкладка «Ігри»: силует дня, картка з підвохом, ягідний дощ, пари.
-import { GUESS, CATCH, MEMORY, TRICK_TWIST, TRICK_PLAYS, CURRENCIES } from './config.js';
+import { GUESS, CATCH, MEMORY, TRICK_TWIST, TRICK_PLAYS, CURRENCIES, DEX_MAX } from './config.js';
 import { renderExtras } from './extras.js';
 import { state, save, addReward, todayKey } from './state.js';
 import { nameOf, typesOf, artUrl, spriteUrl, hash, hasTypes, TYPE_NAMES } from './data.js';
@@ -121,7 +121,7 @@ function playCatch() {
   const spawn = () => {
     const golden = Math.random() < CATCH.goldenChance;
     let id = golden ? CATCH.goldenIds[Math.floor(Math.random() * CATCH.goldenIds.length)] : 0;
-    while (!id || (!golden && CATCH.goldenIds.includes(id))) id = 1 + Math.floor(Math.random() * 493);
+    while (!id || (!golden && CATCH.goldenIds.includes(id))) id = 1 + Math.floor(Math.random() * DEX_MAX);
     const el = document.createElement('button');
     el.className = `berry${golden ? ' golden' : ''}`;
     el.innerHTML = `<img src="${spriteUrl(id)}" alt="" draggable="false">`;

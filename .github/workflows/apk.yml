@@ -21,13 +21,14 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Own icon, if provided
+      - name: Icon picture
         run: |
+          dir=android/app/src/main/res/drawable-nodpi
+          mkdir -p "$dir"
           if [ -f android/icon.png ]; then
-            res=android/app/src/main/res
-            rm "$res/drawable/ic_launcher.xml"
-            mkdir -p "$res/drawable-nodpi"
-            cp android/icon.png "$res/drawable-nodpi/ic_launcher.png"
+            cp android/icon.png "$dir/mascot.png"
+          else
+            curl -fsSL -o "$dir/mascot.png" https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/4.png
           fi
 
       - name: Build

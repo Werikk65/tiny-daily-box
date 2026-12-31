@@ -368,3 +368,4 @@ button.trick:active { transform: scale(0.94) rotate(-3deg); }
 .award-head span { white-space: nowrap; font-weight: 800; }
 .award small { display: block; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .award .meter { margin: 5px 0 4px; }
+.hint.center { text-align: center; line-height: 1.5; }

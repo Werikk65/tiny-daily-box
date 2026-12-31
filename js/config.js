@@ -98,7 +98,7 @@ export const TRICK_PLAYS = 5; // скільки разів на день мож�
 
 // «Хто це?» — вгадай покемона за силуетом, раз на день
 export const GUESS = {
-  maxId: 493, // покоління 1-4; постав 1025 для хардкору
+  maxId: DEX_MAX, // усі покоління
   typeHintAfter: 2,
   letterHintAfter: 4,
   rewards: [
