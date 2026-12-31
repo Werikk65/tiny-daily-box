@@ -58,7 +58,7 @@ button:disabled { cursor: default; }
 h2 { font-size: 18px; margin-bottom: 8px; }
 h3 { font-size: 17px; margin-bottom: 10px; }
 .center { text-align: center; }
-.hint { color: var(--muted); font-size: 13px; margin: 6px 0; }
+.hint { text-wrap: balance; color: var(--muted); font-size: 13px; margin: 6px 0; }
 .greeting { font-weight: 800; font-size: 17px; margin: 2px 4px 8px; }
 .note { text-align: center; text-wrap: balance; font-weight: 700; line-height: 1.45; background: #fff0b8; border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; font-size: 14px; transform: rotate(-0.8deg); box-shadow: var(--shadow); }
 

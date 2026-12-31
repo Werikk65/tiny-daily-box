@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Вогник. Щоб замінити іконку, поклади свою квадратну картинку в android/icon.png -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp"
+    android:viewportWidth="96" android:viewportHeight="96">
+    <path android:fillColor="#FF8A3D" android:pathData="M22,0H74A22,22 0 0 1 96,22V74A22,22 0 0 1 74,96H22A22,22 0 0 1 0,74V22A22,22 0 0 1 22,0Z" />
+    <path android:fillColor="#FFD166" android:pathData="M50,12c4,18 24,24 24,46a26,26 0 0 1 -52,0c0,-12 7,-18 12,-26 1,8 4,11 8,12 -3,-12 0,-23 8,-32z" />
+    <path android:fillColor="#FFF3C4" android:pathData="M49,48c2,9 12,12 12,22a13,13 0 0 1 -26,0c0,-9 10,-12 14,-22z" />
+</vector>
