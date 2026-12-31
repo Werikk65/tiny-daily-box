@@ -1,0 +1,176 @@
+// Єдиний стан гри: збереження, міграції, експорт/імпорт.
+import { SAVE_VERSION, STORAGE_KEY, STARTING_WALLET, DEX_MAX, BANNERS } from './config.js';
+
+export function createDefaultState() {
+  return {
+    version: SAVE_VERSION,
+    wallet: { ...STARTING_WALLET },
+    // dex[id] = { n: є звичайний, s: є shiny, c: скільки копій випало }
+    dex: {},
+    pity: Object.fromEntries(Object.keys(BANNERS).map((k) => [k, 0])),
+    daily: {
+      petDate: '', petGems: 0, gemCounter: 0, gemTarget: 0,
+      calendarDate: '', calendarCount: 0,
+      streakCount: 0,
+      trickDate: '', trickResult: null, trickRounds: 0,
+      guessDate: '', guessTries: 0, guessReward: null,
+      gameDate: '', berryPlays: 0, memoryPlays: 0, quizPlays: 0,
+      eggDate: '', eggTaps: 0, eggId: 0, eggShiny: false,
+    },
+    promo: [],
+    milestones: [],
+    triggers: { date: '', counts: {} },
+    comics: {}, // скільки разів бачила кожен бабл
+    name: '',
+    stats: { pulls: 0 },
+    // історія покемонів дня: potd['YYYY-MM-DD'] = { id, wish }
+    potd: {},
+    seed: Math.floor(Math.random() * 2 ** 31), // порядок реакцій і побажань
+    reactPos: 0,
+  };
+}
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const num = (v, fallback) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : fallback);
+const str = (v) => (typeof v === 'string' ? v.slice(0, 40) : '');
+
+// Міграції: migrations[n] переводить збереження з версії n на n+1.
+const migrations = {
+  // v2: історія покемонів дня та черги фраз; старий прогрес не чіпаємо
+  1: (s) => ({ ...s, potd: {}, version: 2 }),};
+
+function migrate(raw) {
+  let s = raw;
+  let v = num(s.version, 1);
+  while (v < SAVE_VERSION && migrations[v]) {
+    s = migrations[v](s);
+    v += 1;
+  }
+  return s;
+}
+
+// Приймає будь-що і повертає гарантовано коректний стан.
+function sanitize(raw) {
+  if (!isObj(raw) || !isObj(raw.wallet) || !isObj(raw.dex)) {
+    throw new Error('Це не схоже на збереження CharmieGifts');
+  }
+  if (num(raw.version, 1) > SAVE_VERSION) {
+    throw new Error('Збереження з новішої версії застосунку');
+  }
+  const src = migrate(raw);
+  const out = createDefaultState();
+  for (const k of Object.keys(out.wallet)) out.wallet[k] = num(src.wallet[k], out.wallet[k]);
+  for (const [key, e] of Object.entries(src.dex)) {
+    const id = Number(key);
+    if (!Number.isInteger(id) || id < 1 || id > DEX_MAX || !isObj(e)) continue;
+    out.dex[id] = { n: !!e.n, s: !!e.s, c: num(e.c, 0), sc: num(e.sc, e.s ? 1 : 0) };
+  }
+  for (const k of Object.keys(out.pity)) out.pity[k] = num(src.pity?.[k], 0);
+  const d = src.daily ?? {};
+  out.daily = {
+    petDate: str(d.petDate), petGems: num(d.petGems, 0),
+    gemCounter: num(d.gemCounter, 0), gemTarget: num(d.gemTarget, 0),
+    trickRounds: num(d.trickRounds, 0),
+    guessDate: str(d.guessDate), guessTries: num(d.guessTries, 0),
+    guessReward: isObj(d.guessReward)
+      ? Object.fromEntries(['stars', 'dust', 'gems'].map((k) => [k, num(d.guessReward[k], 0)])) : null,
+    gameDate: str(d.gameDate), berryPlays: num(d.berryPlays, 0), memoryPlays: num(d.memoryPlays, 0),
+    quizPlays: num(d.quizPlays, 0),
+    eggDate: str(d.eggDate), eggTaps: num(d.eggTaps, 0), eggShiny: !!d.eggShiny,
+    eggId: num(d.eggId, 0) <= DEX_MAX ? num(d.eggId, 0) : 0,
+    calendarDate: str(d.calendarDate), calendarCount: num(d.calendarCount, 0),
+    streakCount: num(d.streakCount, 0),
+    trickDate: str(d.trickDate),
+    trickResult: isObj(d.trickResult) && Array.isArray(d.trickResult.cards) && d.trickResult.cards.length === 3
+      ? {
+        cards: d.trickResult.cards.map((c) => Object.fromEntries(
+          ['stars', 'dust', 'gems'].filter((k) => num(c?.[k], 0)).map((k) => [k, num(c[k], 0)]))),
+        picked: Math.min(2, num(d.trickResult.picked, 0)),
+        twist: !!d.trickResult.twist,
+      }
+      : null,
+  };  out.promo = Array.isArray(src.promo) ? src.promo.map(str) : [];
+  out.milestones = Array.isArray(src.milestones) ? src.milestones.map(str) : [];
+  const counters = (o) => Object.fromEntries(Object.entries(isObj(o) ? o : {}).map(([k, v]) => [str(k), num(v, 0)]));
+  out.triggers = { date: str(src.triggers?.date), counts: counters(src.triggers?.counts) };
+  out.comics = counters(src.comics);
+  out.name = str(src.name).trim();
+  out.stats = { pulls: num(src.stats?.pulls, 0) };
+  for (const [date, e] of Object.entries(isObj(src.potd) ? src.potd : {})) {
+    const id = Number(e?.id);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isInteger(id) || id < 1 || id > DEX_MAX) continue;
+    out.potd[date] = { id, wish: typeof e.wish === 'string' ? e.wish.slice(0, 300) : '' };
+  }
+  out.seed = num(src.seed, out.seed);
+  out.reactPos = num(src.reactPos, 0);
+  return out;
+}
+
+function load() {
+  let text = null;
+  try {
+    text = localStorage.getItem(STORAGE_KEY);
+    if (text) return sanitize(JSON.parse(text));
+  } catch (err) {
+    console.warn('Збереження пошкоджене, відкладаю копію', err);
+    try {
+      if (text) localStorage.setItem(`${STORAGE_KEY}.broken`, text);
+    } catch { /* сховище недоступне */ }
+  }
+  return createDefaultState();
+}
+
+export let state = load();
+
+const listeners = new Set();
+export const subscribe = (fn) => listeners.add(fn);
+
+let onSaveError = () => {};
+export const setSaveErrorHandler = (fn) => { onSaveError = fn; };
+
+// Перечитати збереження, якщо його змінила інша вкладка
+export function reload() {
+  state = load();
+  listeners.forEach((fn) => fn(state));
+}
+
+export function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    console.error('Не вдалося зберегти прогрес', err);
+    onSaveError();
+  }
+  listeners.forEach((fn) => fn(state));
+}
+
+export function addReward(reward = {}) {
+  for (const k of ['stars', 'dust', 'gems']) {
+    if (reward[k]) state.wallet[k] += reward[k];
+  }
+}
+
+export function spend(currency, amount) {
+  if (state.wallet[currency] < amount) return false;
+  state.wallet[currency] -= amount;
+  return true;
+}
+
+export const exportSave = () => JSON.stringify(state);
+
+export function importSave(text) {
+  state = sanitize(JSON.parse(text)); // кине помилку, якщо файл поганий
+  save();
+}
+
+export function resetSave() {
+  const { name } = state;
+  state = { ...createDefaultState(), name };
+  save();
+}
+
+// Локальна дата 'YYYY-MM-DD'
+export function todayKey(date = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
+}

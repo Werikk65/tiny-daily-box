@@ -1,0 +1,59 @@
+// Вкладка «Ачівки» в покедексі.
+import {
+  REGIONS, REGION_STEPS, DEX_MILESTONES, MILESTONE_REWARD, TYPE_COMPLETE_REWARD, TRIGGERS, CURRENCIES,
+} from './config.js';
+import { state, todayKey } from './state.js';
+import { TYPES, TYPE_NAMES, idsOfType, hasTypes } from './data.js';
+import { counts, progressOf, regionIds } from './dex.js';
+
+const reward = (r) => Object.entries(r)
+  .map(([k, v]) => {
+    const amount = Array.isArray(v) ? (v[0] === v[1] ? v[0] : `${v[0]}–${v[1]}`) : v;
+    return `+${amount} ${CURRENCIES[k].icon}`;
+  })
+  .join(' ');
+
+const bar = (have, total) => `<div class="meter"><i style="width:${Math.min(100, (have / total) * 100)}%"></i></div>`;
+
+const row = (title, have, total, note) => `<div class="award">
+  <div class="award-head"><b>${title}</b><span>${have}/${total}</span></div>
+  ${bar(have, total)}<small>${note}</small></div>`;
+
+function regions() {
+  return REGIONS.map((name, i) => {
+    const { have, total } = progressOf(regionIds(i));
+    const steps = REGION_STEPS.map((s) => {
+      const need = Math.ceil((total * s.percent) / 100);
+      return `${have >= need ? '✅' : '▫️'} ${need} шт.: ${reward(s.reward)}`;
+    }).join('<br>');
+    return row(name, have, total, steps);
+  }).join('');
+}
+
+function milestones() {
+  const { total } = counts();
+  return DEX_MILESTONES.map((m) => row(`${total >= m ? '✅ ' : ''}${m} покемонів`, Math.min(total, m), m, reward(MILESTONE_REWARD))).join('');
+}
+
+function types() {
+  if (!hasTypes()) return '<p class="hint">Типи ще завантажуються 📡</p>';
+  return TYPES.map((t) => {
+    const { have, total } = progressOf(idsOfType(t));
+    return row(`${have === total ? '✅ ' : ''}${TYPE_NAMES[t]}`, have, total, reward(TYPE_COMPLETE_REWARD));
+  }).join('');
+}
+
+function comics() {
+  const today = state.triggers.date === todayKey() ? state.triggers.counts : {};
+  return Object.entries(TRIGGERS.list).map(([key, t]) => `<div class="award">
+    <div class="award-head"><b>${t.emoji} ${t.text.replace('{І}', 'і')}</b><span>${reward(t.reward)}</span></div>
+    <small>${t.when}<br>Сьогодні: ${today[key] ?? 0}/${t.perDay} · усього: ${state.comics[key] ?? 0}</small></div>`).join('');
+}
+
+export function awardsHtml() {
+  return `
+    <section class="panel"><h2>Регіони 🗺️</h2>${regions()}</section>
+    <section class="panel"><h2>Комікс-приколи 💬</h2>${comics()}</section>
+    <section class="panel"><h2>Розмір колекції 📚</h2>${milestones()}</section>
+    <section class="panel"><h2>Типи 🔬</h2><p class="hint">Нагорода за повністю зібраний тип</p>${types()}</section>`;
+}

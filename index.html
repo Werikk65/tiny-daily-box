@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ff8a3d">
+  <title>CharmieGifts</title>
+  <!-- Іконка: спрайт Чармандера з PokeAPI; assets/icon.svg — запасна (можна замінити своєю) -->
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/4.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/4.png" alt="">
+        <span>CharmieGifts</span>
+      </div>
+      <div id="wallet"></div>
+    </header>
+
+    <main id="view"></main>
+
+    <nav id="tabs">
+      <button data-tab="home"><span>🏠</span>Дім</button>
+      <button data-tab="games"><span>🎮</span>Ігри</button>
+      <button data-tab="gacha"><span>🎴</span>Крутки</button>
+      <button data-tab="dex"><span>📖</span>Покедекс</button>
+      <button data-tab="album"><span>💌</span>Альбом</button>
+      <button data-tab="settings"><span>⚙️</span>Ще</button>
+    </nav>
+  </div>
+
+  <!-- шари поверх інтерфейсу -->
+  <div id="pack" hidden></div>
+  <div id="game" hidden></div>
+  <div id="modal" hidden></div>
+  <div id="fx"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="comic-layer" aria-live="polite"></div>
+
+  <noscript>Увімкни JavaScript, щоб Чармі прокинувся 🔥</noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
