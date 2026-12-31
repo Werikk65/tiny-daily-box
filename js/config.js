@@ -25,11 +25,11 @@ export const RARITY_NAMES = {
 
 // Базові шанси, у відсотках (сума = 100)
 export const RARITY_RATES = {
-  common: 52,
+  common: 54,
   uncommon: 28,
   rare: 13,
-  epic: 5,
-  legendary: 2,
+  epic: 4,
+  legendary: 1,
 };
 
 // Pity: лічимо крутки без легендарки. З softStart шанс росте на softStep% за крутку,
@@ -40,14 +40,14 @@ export const BANNERS = {
     emoji: '🌍',
     desc: 'Увесь покедекс від #0001 до #1025',
     currency: 'stars', cost1: 100, cost10: 900,
-    pity: { softStart: 40, softStep: 4, hard: 60 },
+    pity: { softStart: 55, softStep: 3, hard: 80 },
   },
   daily: {
     title: 'Банер дня',
     emoji: '💝',
     desc: 'Підвищений шанс на гостей дня',
     currency: 'stars', cost1: 100, cost10: 900,
-    pity: { softStart: 35, softStep: 5, hard: 50 },
+    pity: { softStart: 50, softStep: 4, hard: 70 },
     featuredChance: 0.5, // шанс взяти гостя дня, якщо випала його рідкісність
   },
   theme: {
@@ -55,14 +55,14 @@ export const BANNERS = {
     emoji: '🎯',
     desc: 'Тип або покоління, щодня новий',
     currency: 'stars', cost1: 100, cost10: 900,
-    pity: { softStart: 38, softStep: 4, hard: 55 },
+    pity: { softStart: 52, softStep: 3, hard: 75 },
   },
   shiny: {
     title: 'Shiny-only',
     emoji: '🌟',
     desc: '100% Shiny. За легендарні самоцвіти',
     currency: 'gems', cost1: 1, cost10: 10,
-    pity: { softStart: 20, softStep: 5, hard: 30 },
+    pity: { softStart: 30, softStep: 5, hard: 45 },
     shinyOnly: true,
   },
 };

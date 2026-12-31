@@ -349,7 +349,7 @@ async function openPack({ results, milestones }, bannerId) {
 
   root.innerHTML = `
     <div class="pack-grid ${many ? 'many' : 'one'}">
-      ${results.map((r, i) => `<div class="flip" data-i="${i}">
+      ${results.map((r, i) => `<div class="flip r-${r.rarity}" data-i="${i}">
         <div class="flip-back">🔥</div>
         <div class="flip-front">${cardHtml(r.id, { shiny: r.shiny || r.autoShiny, badge: badgeFor(r) })}</div>
       </div>`).join('')}
@@ -374,6 +374,10 @@ async function openPack({ results, milestones }, bannerId) {
         if (fire('hoba')) await wait(900);
       }
       if (rank(r) >= RARITY_ORDER.indexOf('epic') || !skip) await party(r.rarity);
+    }
+    if (!skip && rank(r) >= RARITY_ORDER.indexOf('epic')) {
+      slots[i].classList.add('tease');
+      await wait(700);
     }
     slots[i].classList.add('open');
     if (r.rarity === 'legendary' || r.shiny || r.autoShiny) {

@@ -61,8 +61,13 @@ function pickId(bannerId, pool, rarity) {
     const featured = byRarity(featuredIds(), rarity);
     if (featured.length && Math.random() < BANNERS.daily.featuredChance) return pick(featured);
   }
-  const candidates = byRarity(pool, rarity);
-  return pick(candidates.length ? candidates : pool);
+  const i = RARITY_ORDER.indexOf(rarity);
+  const nearest = [...RARITY_ORDER.slice(0, i + 1).reverse(), ...RARITY_ORDER.slice(i + 1)];
+  for (const r of nearest) {
+    const candidates = byRarity(pool, r);
+    if (candidates.length) return pick(candidates);
+  }
+  return pick(pool);
 }
 
 function pullOne(bannerId, pool, forceRare) {
