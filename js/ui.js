@@ -139,7 +139,7 @@ function renderHome() {
       </button>
       <div class="potd-name">${esc(nameOf(id))} <small>${padId(id)}</small></div>
       <div class="reaction" id="reaction">Торкнись, щоб погладити 🤚</div>
-      <div class="wish"><small>Побажання на сьогодні</small>${esc(glue(daily.personalize(wish)))}</div>
+      <div class="wish"><small>Побажання на сьогодні</small>${esc(daily.personalize(wish))}</div>
     </section>
 
     <section class="panel">
@@ -183,8 +183,9 @@ function onPet() {
   el.append(heart);
   setTimeout(() => heart.remove(), 900);
 
-  const { reaction, reward, gems } = daily.pet();
-  const line = reward ? `${reaction}  ${rewardText(reward)}` : reaction;
+  const { reaction, reward, gems, stars } = daily.pet();
+  let line = reward ? `${reaction}  ${rewardText(reward)}` : reaction;
+  if (stars) line = `${line}  ${rewardText({ stars })}`;
   $('#reaction').textContent = line;
   if (gems) {
     flash('shiny');
@@ -192,7 +193,7 @@ function onPet() {
       <div class="big-emoji">💎</div>
       <h3>Легендарні самоцвіти!</h3>
       <p class="reward">+${gems} 💎</p>
-      <p class="hint">Цього вистачає на x10 Shiny-крутку</p>
+      <p class="hint">Цього вистачає на ${gems} Shiny-круток</p>
       <button class="btn wide" id="to-shiny">Крутити Shiny 🌟</button>
     </div>`);
     $('#to-shiny').onclick = () => {

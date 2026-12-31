@@ -9,7 +9,7 @@ export function createDefaultState() {
     dex: {},
     pity: Object.fromEntries(Object.keys(BANNERS).map((k) => [k, 0])),
     daily: {
-      petDate: '', petGems: 0, gemCounter: 0, gemTarget: 0,
+      petDate: '', petGems: 0, gemCounter: 0, gemTarget: 0, starCounter: 0, starTarget: 0,
       calendarDate: '', calendarCount: 0,
       streakCount: 0,
       trickDate: '', trickResult: null, trickRounds: 0,
@@ -70,6 +70,7 @@ function sanitize(raw) {
   out.daily = {
     petDate: str(d.petDate), petGems: num(d.petGems, 0),
     gemCounter: num(d.gemCounter, 0), gemTarget: num(d.gemTarget, 0),
+    starCounter: num(d.starCounter, 0), starTarget: num(d.starTarget, 0),
     trickRounds: num(d.trickRounds, 0),
     guessDate: str(d.guessDate), guessTries: num(d.guessTries, 0),
     guessReward: isObj(d.guessReward)

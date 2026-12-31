@@ -84,6 +84,15 @@ export function pet() {
     addReward(reward);
   }
   // прихований лічильник тицьків; не згорає між днями
+  let stars = 0;
+  d.starTarget ||= randomInt(PET.starsEveryPets);
+  d.starCounter += 1;
+  if (d.starCounter >= d.starTarget) {
+    d.starCounter = 0;
+    d.starTarget = 0;
+    stars = randomInt(PET.starsAmount);
+    addReward({ stars });
+  }
   if (d.petGems < PET.maxGemDropsPerDay) {
     d.gemTarget ||= randomInt(PET.gemEveryPets);
     d.gemCounter += 1;
@@ -96,7 +105,7 @@ export function pet() {
     }
   }
   save();
-  return { reaction, reward, gems };
+  return { reaction, reward, gems, stars };
 }
 
 export function calendarStatus() {
