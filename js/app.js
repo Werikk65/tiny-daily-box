@@ -2,9 +2,10 @@
 import { state, subscribe, todayKey, reload, setSaveErrorHandler } from './state.js';
 import { STORAGE_KEY } from './config.js';
 import { initData } from './data.js';
-import { render, renderWallet, initTilt, toast, askName } from './ui.js';
+import { render, renderWallet, checkRewards, initTilt, toast, askName } from './ui.js';
 
-subscribe(renderWallet);
+// відкладено: дія спершу має закінчитись, а потім прилітають нагороди
+subscribe(() => { renderWallet(); setTimeout(checkRewards, 0); });
 setSaveErrorHandler(() => toast('⚠️ Не вдалося зберегти прогрес. Зроби експорт у вкладці «Ще»'));
 
 // Дві відкриті вкладки не повинні затирати прогрес одна одної
@@ -17,6 +18,7 @@ window.addEventListener('storage', (e) => {
 // Просимо браузер не чистити сховище самовільно
 navigator.storage?.persist?.().catch(() => {});
 initTilt();
+document.querySelector('#me')?.addEventListener('click', () => render('profile'));
 
 document.querySelectorAll('#tabs button').forEach((btn) => {
   btn.addEventListener('click', () => render(btn.dataset.tab));

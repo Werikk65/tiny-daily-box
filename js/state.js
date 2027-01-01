@@ -1,5 +1,5 @@
 // Єдиний стан гри: збереження, міграції, експорт/імпорт.
-import { SAVE_VERSION, STORAGE_KEY, STARTING_WALLET, DEX_MAX, BANNERS } from './config.js';
+import { SAVE_VERSION, STORAGE_KEY, STARTING_WALLET, DEX_MAX, BANNERS, LEVEL, XP } from './config.js';
 
 export function createDefaultState() {
   return {
@@ -22,7 +22,13 @@ export function createDefaultState() {
     triggers: { date: '', counts: {} },
     comics: {}, // скільки разів бачила кожен бабл
     name: '',
-    stats: { pulls: 0 },
+    stats: { pulls: 0, bought: 0 },
+    xp: 0,
+    level: 1, // за який рівень нагороду вже отримано
+    owned: [], // відкриті образи: 'avatar:key', 'frame:key'
+    avatar: 'pikachu',
+    frame: 'plain',
+    shop: { date: '', rolls: 0, lots: [] },
     // історія покемонів дня: potd['YYYY-MM-DD'] = { id, wish }
     potd: {},
     seed: Math.floor(Math.random() * 2 ** 31), // порядок реакцій і побажань
@@ -96,7 +102,21 @@ function sanitize(raw) {
   out.triggers = { date: str(src.triggers?.date), counts: counters(src.triggers?.counts) };
   out.comics = counters(src.comics);
   out.name = str(src.name).trim();
-  out.stats = { pulls: num(src.stats?.pulls, 0) };
+  out.stats = { pulls: num(src.stats?.pulls, 0), bought: num(src.stats?.bought, 0) };
+  // хто грав ще до появи рівнів, отримує досвід за вже зроблене
+  const found = Object.keys(out.dex).length;
+  out.xp = num(src.xp, out.stats.pulls * XP.pull + found * XP.newPokemon + out.daily.calendarCount * XP.calendar);
+  out.level = Math.min(LEVEL.cap, Math.max(1, num(src.level, 1)));
+  out.owned = Array.isArray(src.owned) ? src.owned.map(str) : [];
+  out.avatar = str(src.avatar) || out.avatar;
+  out.frame = str(src.frame) || out.frame;
+  const lots = Array.isArray(src.shop?.lots) ? src.shop.lots : [];
+  out.shop = {
+    date: str(src.shop?.date),
+    rolls: num(src.shop?.rolls, 0),
+    lots: lots.filter((l) => isObj(l) && ['card', 'avatar', 'frame'].includes(l.kind))
+      .map((l) => ({ kind: l.kind, key: str(l.key), shiny: !!l.shiny, price: num(l.price, 0), sold: !!l.sold })),
+  };
   for (const [date, e] of Object.entries(isObj(src.potd) ? src.potd : {})) {
     const id = Number(e?.id);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isInteger(id) || id < 1 || id > DEX_MAX) continue;
@@ -150,6 +170,8 @@ export function addReward(reward = {}) {
     if (reward[k]) state.wallet[k] += reward[k];
   }
 }
+
+export const addXp = (amount) => { state.xp += amount; };
 
 export function spend(currency, amount) {
   if (state.wallet[currency] < amount) return false;

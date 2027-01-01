@@ -1,7 +1,7 @@
 // Вкладка «Ігри»: силует дня, картка з підвохом, ягідний дощ, пари.
-import { GUESS, CATCH, MEMORY, TRICK_TWIST, TRICK_PLAYS, CURRENCIES, DEX_MAX } from './config.js';
+import { GUESS, CATCH, MEMORY, TRICK_TWIST, TRICK_PLAYS, CURRENCIES, DEX_MAX, XP } from './config.js';
 import { renderExtras } from './extras.js';
-import { state, save, addReward, todayKey } from './state.js';
+import { state, save, addReward, addXp, todayKey } from './state.js';
 import { nameOf, typesOf, artUrl, spriteUrl, hash, hasTypes, TYPE_NAMES } from './data.js';
 import * as daily from './daily.js';
 import { fire } from './triggers.js';
@@ -56,6 +56,7 @@ export function guess(input) {
   }
   d.guessReward = rollGuessReward();
   addReward(d.guessReward);
+  addXp(XP.guess);
   save();
   return d.guessReward;
 }
@@ -146,7 +147,7 @@ function playCatch() {
     clearInterval(spawner);
     clearInterval(clock);
     field.innerHTML = '';
-    if (paid) { addReward(earned); save(); }
+    if (paid) { addReward(earned); if (caught) addXp(XP.catch); save(); }
     if (closed) closeGame();
     else {
       showResult(root, `Спіймано: ${caught}`, paid ? earned : null,
@@ -201,6 +202,7 @@ function playMemory() {
         gameStatus().memoryPlays += 1;
         reward = { ...MEMORY.reward, ...(moves <= MEMORY.sharpMoves ? MEMORY.sharpBonus : {}) };
         addReward(reward);
+        addXp(XP.memory);
         save();
       }
       setTimeout(() => showResult(root, `Усі пари за ${moves} ходів!`, reward,

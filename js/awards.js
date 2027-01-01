@@ -1,10 +1,11 @@
 // Вкладка «Ачівки» в покедексі.
 import {
-  REGIONS, REGION_STEPS, DEX_MILESTONES, MILESTONE_REWARD, TYPE_COMPLETE_REWARD, TRIGGERS, CURRENCIES,
+  REGIONS, REGION_STEPS, DEX_MILESTONES, MILESTONE_REWARD, TYPE_COMPLETE_REWARD, TRIGGERS, CURRENCIES, SHOP, LEVEL,
 } from './config.js';
 import { state, todayKey } from './state.js';
 import { TYPES, TYPE_NAMES, idsOfType, hasTypes } from './data.js';
 import { counts, progressOf, regionIds } from './dex.js';
+import { ALL_COSMETICS, isUnlocked, needProgress, needText } from './cosmetics.js';
 
 const reward = (r) => Object.entries(r)
   .map(([k, v]) => {
@@ -50,10 +51,34 @@ function comics() {
     <small>${t.when}<br>Сьогодні: ${today[key] ?? 0}/${t.perDay} · усього: ${state.comics[key] ?? 0}</small></div>`).join('');
 }
 
+function levels() {
+  return Array.from({ length: LEVEL.cap / 10 }, (_, i) => {
+    const n = (i + 1) * 10;
+    return row(`${state.level >= n ? '✅ ' : ''}Рівень ${n}`, Math.min(state.level, n), n, `${reward(LEVEL.tenth)} + рамка`);
+  }).join('');
+}
+
+function shopping() {
+  const { bought } = state.stats;
+  return SHOP.goals.map((g) => row(`${bought >= g.count ? '✅ ' : ''}${g.count} покупок`,
+    Math.min(bought, g.count), g.count, reward(g.reward))).join('');
+}
+
+function looks() {
+  return ALL_COSMETICS.filter((c) => c.need && c.need.type !== 'level').map((c) => {
+    const { have, total } = needProgress(c.need);
+    return row(`${isUnlocked(c) ? '✅ ' : ''}${c.kind === 'avatar' ? 'Аватарка' : 'Рамка'} «${c.title}»`,
+      isUnlocked(c) ? total : have, total, needText(c.need));
+  }).join('');
+}
+
 export function awardsHtml() {
   return `
     <section class="panel"><h2>Регіони 🗺️</h2>${regions()}</section>
     <section class="panel"><h2>Комікс-приколи 💬</h2>${comics()}</section>
+    <section class="panel"><h2>Рівні 🚀</h2>${levels()}</section>
+    <section class="panel"><h2>Шопінг 🛍️</h2>${shopping()}</section>
+    <section class="panel"><h2>Образи за досягнення 🎭</h2>${looks()}</section>
     <section class="panel"><h2>Розмір колекції 📚</h2>${milestones()}</section>
     <section class="panel"><h2>Типи 🔬</h2><p class="hint">Нагорода за повністю зібраний тип</p>${types()}</section>`;
 }

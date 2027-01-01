@@ -1,6 +1,6 @@
 // Ще дві гри: «Який тип?» та яйце-сюрприз.
-import { QUIZ, EGG, RARITY_ORDER, RARITY_RATES, RARITY_NAMES, DEX_MAX } from './config.js';
-import { state, save, addReward, todayKey } from './state.js';
+import { QUIZ, EGG, RARITY_ORDER, RARITY_RATES, RARITY_NAMES, DEX_MAX, XP } from './config.js';
+import { state, save, addReward, addXp, todayKey } from './state.js';
 import { ALL_IDS, TYPES, TYPE_NAMES, nameOf, typesOf, rarityOf, spriteUrl, artUrl, hasTypes } from './data.js';
 import { grant, claimMilestones } from './dex.js';
 import { party } from './party.js';
@@ -28,6 +28,7 @@ function playQuiz() {
       reward = { stars: right * QUIZ.perRight.stars, dust: right * QUIZ.perRight.dust };
       if (right === QUIZ.rounds) Object.assign(reward, QUIZ.perfectBonus);
       addReward(reward);
+      addXp(XP.quiz);
       save();
     }
     box.innerHTML = '';
@@ -90,6 +91,7 @@ export function tapEgg() {
   d.eggId = id;
   d.eggShiny = shiny;
   const result = grant(id, shiny);
+  addXp(XP.egg);
   claimMilestones();
   save();
   return result;

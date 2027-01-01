@@ -1,9 +1,9 @@
 // Щоденні активності: покемон дня, календар, стрик, картка з підвохом, промокоди.
-import { PET, CALENDAR, STREAK, TRICK_CARD, TRICK_TWIST, TRICK_PLAYS, DEX_MAX } from './config.js';
+import { PET, CALENDAR, STREAK, TRICK_CARD, TRICK_TWIST, TRICK_PLAYS, DEX_MAX, XP } from './config.js';
 import { PROMO_CODES, SPECIAL_DAYS, MY_REACTIONS, MY_WISHES, GREETINGS, DEFAULT_NAME, HOME_NOTE } from './overrides.js';
 import { PET_REACTIONS } from './phrases.js';
 import { WISHES } from './wishes.js';
-import { state, save, addReward, todayKey } from './state.js';
+import { state, save, addReward, addXp, todayKey } from './state.js';
 import { hash } from './data.js';
 import { grant, claimMilestones } from './dex.js';
 
@@ -82,6 +82,7 @@ export function pet() {
     d.petGems = 0;
     reward = PET.firstReward;
     addReward(reward);
+    addXp(XP.firstPet);
   }
   // прихований лічильник тицьків; не згорає між днями
   let stars = 0;
@@ -92,6 +93,7 @@ export function pet() {
     d.starTarget = 0;
     stars = randomInt(PET.starsAmount);
     addReward({ stars });
+    addXp(XP.petStars);
   }
   if (d.petGems < PET.maxGemDropsPerDay) {
     d.gemTarget ||= randomInt(PET.gemEveryPets);
@@ -131,6 +133,7 @@ export function claimCalendar() {
   d.calendarDate = todayKey();
   const streakReward = d.streakCount % STREAK.length === 0 ? STREAK.reward : null;
   if (streakReward) addReward(streakReward);
+  addXp(XP.calendar + (streakReward ? XP.streak : 0));
   save();
   return { day: day + 1, reward, streakReward };
 }
@@ -168,6 +171,7 @@ export function playTrick(index) {
     twist: Math.random() < TRICK_TWIST.fakeChance,
   };
   addReward(trickPrize(d.trickResult));
+  addXp(XP.trick);
   save();
   return d.trickResult;
 }
@@ -188,6 +192,7 @@ export function redeemPromo(input) {
 
   const { reward = {}, message = '' } = PROMO_CODES[key];
   state.promo.push(code);
+  addXp(XP.promo);
   addReward(reward);
   let result = null;
   if (reward.pokemon) result = grant(reward.pokemon.id, !!reward.pokemon.shiny);

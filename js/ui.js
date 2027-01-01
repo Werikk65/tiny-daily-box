@@ -14,6 +14,9 @@ import { fire, fireFirst, pullTriggers, setTriggerRenderer } from './triggers.js
 import { party } from './party.js';
 import { renderGames, rewardText } from './games.js';
 import { awardsHtml } from './awards.js';
+import { claimCosmetics } from './cosmetics.js';
+import { claimLevels } from './profile.js';
+import { renderChip, renderProfile, renderShop } from './profileui.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -315,7 +318,19 @@ function renderGacha() {
         <button class="btn" data-pull="10">x10 · ${b.cost10} ${icon}</button>
       </div>
     </section>
-    <p class="hint center">${AUTO_SHINY_COPIES} копій одного покемона = Shiny у подарунок 🌟</p>`;
+    <p class="hint center">${AUTO_SHINY_COPIES} копій одного покемона = Shiny у подарунок 🌟</p>
+    <div id="shop"></div>`;
+
+  renderShop($('#shop'), {
+    toast,
+    ask,
+    onBought: ({ lot, milestones }) => {
+      party(lot.kind === 'card' ? rarityOf(Number(lot.key)) : 'uncommon');
+      toast(lot.kind === 'card' ? 'Картка вже в покедексі 🧡' : 'Приміряй у профілі — тисни на аватарку зверху 🧡');
+      showMilestones(milestones);
+      fireFirst(milestones.length ? ['gestalt', 'shopping'] : ['shopping']);
+    },
+  });
 
   $('.banner-emoji').onclick = () => fire('prikol'); // випадковий тик
   $$('[data-banner]').forEach((el) => { el.onclick = () => { currentBanner = el.dataset.banner; renderGacha(); }; });
@@ -585,13 +600,32 @@ function renderSettings() {
 
 // ---------- загальне ----------
 
+// Нагороди за рівні та образи. Чекаємо, поки закриється пак або гра, щоб не псувати сюрприз
+export function checkRewards() {
+  if (!$('#pack').hidden || !$('#game').hidden) return;
+  const levels = claimLevels();
+  const items = claimCosmetics();
+  if (!levels.length && !items.length) return;
+  save();
+  const last = levels.at(-1);
+  if (last) toast(`⬆️ Рівень ${last.level}! ${rewardText(levels.reduce((sum, { reward }) => {
+    for (const [k, v] of Object.entries(reward)) sum[k] = (sum[k] ?? 0) + v;
+    return sum;
+  }, {}))}`);
+  items.slice(0, 3).forEach((c) => toast(`🎭 Нова ${c.kind === 'avatar' ? 'аватарка' : 'рамка'}: ${c.title}`));
+  if (items.length > 3) toast(`🎭 І ще образів: ${items.length - 3}`);
+  if (levels.some((l) => l.level % 10 === 0)) setTimeout(() => fire('levelUp'), 1500);
+}
+
 export function renderWallet() {
+  renderChip();
   $('#wallet').innerHTML = Object.entries(CURRENCIES)
     .map(([k, c]) => `<span title="${c.name}">${c.icon} <b>${state.wallet[k]}</b></span>`)
     .join('');
 }
 
 const VIEWS = {
+  profile: () => renderProfile($('#view'), { toast }),
   games: () => renderGames($('#view'), { toast, rerender: () => render() }),
   home: renderHome, gacha: renderGacha, dex: renderDex, album: renderAlbum, settings: renderSettings,
 };
@@ -604,6 +638,7 @@ export function render(tab = currentTab) {
   renderWallet();
   VIEWS[tab]();
   if (changed) $('#view').scrollTop = 0;
+  checkRewards();
 }
 
 // Нахил і відблиск карток під пальцем або мишкою

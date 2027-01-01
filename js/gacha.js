@@ -1,8 +1,8 @@
 // Крутки: банери, шанси, pity.
 import {
-  BANNERS, RARITY_ORDER, RARITY_RATES, NATURAL_SHINY_CHANCE, GUARANTEE_RARE_IN_X10,
+  BANNERS, RARITY_ORDER, RARITY_RATES, NATURAL_SHINY_CHANCE, GUARANTEE_RARE_IN_X10, XP,
 } from './config.js';
-import { state, save, spend, todayKey } from './state.js';
+import { state, save, spend, addXp, todayKey } from './state.js';
 import {
   ALL_IDS, TYPES, TYPE_NAMES, GENERATIONS, rarityOf, idsOfType, hasTypes, hash,
 } from './data.js';
@@ -92,6 +92,7 @@ export function pull(bannerId, count) {
       && !results.some((r) => RARITY_ORDER.indexOf(r.rarity) >= 2);
     results.push(pullOne(bannerId, pool, needRare));
   }
+  addXp(results.reduce((sum, r) => sum + XP.pull + (r.isNew ? XP.newPokemon : 0), 0));
   const milestones = claimMilestones();
   save(); // результат зафіксований ще до анімації
   return { ok: true, results, milestones };

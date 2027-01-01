@@ -97,6 +97,37 @@ export const PET = {
   maxGemDropsPerDay: 2,
 };
 
+// Рівні: перші летять швидко, далі все неспішніше. До 60-го — близько 10 місяців активної гри
+export const LEVEL = {
+  cap: 60,
+  base: 60, linear: 14, square: 0.9, // досвіду на наступний рівень
+  every: { stars: 100, dust: 20 },
+  fifth: { stars: 200, dust: 60, gems: 2 },
+  tenth: { stars: 500, dust: 300, gems: 8 },
+};
+
+export const XP = {
+  pull: 5, newPokemon: 10, firstPet: 20, petStars: 3, calendar: 50, streak: 50, trick: 5, promo: 40,
+  guess: 40, catch: 15, memory: 15, quiz: 20, egg: 25, purchase: 10,
+};
+
+export const SHOP = {
+  size: 10,
+  freeRerolls: 3,
+  paidRerolls: [40, 80, 150, 300], // ціна в Пилу, кожен наступний дорожчий
+  kinds: { card: 50, avatar: 25, frame: 25 },
+  cardRarity: { common: 38, uncommon: 30, rare: 22, epic: 8, legendary: 2 },
+  cosmeticRarity: { common: 52, rare: 31, epic: 13, legendary: 4 },
+  cosmeticPrice: { common: 150, rare: 400, epic: 1200, legendary: 3500 },
+  cardDiscount: 0.85, // від ціни викупу в покедексі
+  shinyChance: 0.04,
+  goals: [
+    { count: 5, reward: { dust: 100 } },
+    { count: 25, reward: { dust: 400, gems: 3 } },
+    { count: 75, reward: { dust: 1200, gems: 10 } },
+  ],
+};
+
 export const TRICK_PLAYS = 5; // скільки разів на день можна відкрити картку
 
 // «Хто це?» — вгадай покемона за силуетом, раз на день
@@ -153,6 +184,8 @@ export const TRIGGERS = {
     patience:   { text: 'Терпіння винагороджено!', emoji: '🏆', chance: 1, force: true, perDay: 10, reward: { stars: [130, 195] }, when: 'Спрацював pity' },
     noSms:      { text: 'Без смс і реєстрації', emoji: '🎁', chance: 1, perDay: 10, reward: { stars: [65, 98] }, when: 'Промокод або бонус за 7 візитів' },
     casino:     { text: 'Казино на мінімалках', emoji: '🎰', chance: 0.6, perDay: 5, reward: { dust: [26, 52] }, when: 'Картка з підвохом' },
+    shopping:   { text: 'Шопінг-терапія!', emoji: '🛍️', chance: 0.5, perDay: 5, reward: { stars: [40, 80] }, when: 'Покупка в крамниці' },
+    levelUp:    { text: 'Росте не по днях!', emoji: '🚀', chance: 1, force: true, perDay: 10, reward: { gems: [2, 3] }, when: 'Кожен 10-й рівень' },
     lastBeauty: { text: 'Наостанок красиво', emoji: '💅', chance: 0.65, force: true, perDay: 10, reward: { gems: [1, 1] }, when: 'Топова карта десятою в x10' },
   },
 };

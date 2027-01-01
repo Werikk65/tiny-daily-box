@@ -382,3 +382,34 @@ button.trick:active { transform: scale(0.94) rotate(-3deg); }
 .award small { display: block; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .award .meter { margin: 5px 0 4px; }
 .hint.center { text-align: center; line-height: 1.5; }
+
+/* ---------- профіль і образи ---------- */
+#me { display: flex; align-items: center; gap: 8px; text-align: left; min-width: 0; }
+.me-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.me-text b { font-size: 14px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-text small { font-size: 11px; font-weight: 800; color: var(--accent); }
+.me-text .meter { width: 70px; height: 5px; margin: 2px 0 0; }
+.meter.xp { background: #ffe3d0; }
+.profile-name { margin: 14px 0 2px; overflow-wrap: anywhere; }
+.ava { position: relative; display: inline-block; flex: 0 0 auto; width: var(--s); height: var(--s); }
+.ava::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--fr); }
+.ava.spin::before { animation: spin 4s linear infinite; }
+.ava.pulse::before { animation: avaPulse 1.4s ease-in-out infinite; }
+.ava-in { position: absolute; inset: 9%; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: radial-gradient(circle, #fff 30%, var(--c2, #ffd9b8)); }
+.ava-in img { width: 92%; height: 92%; object-fit: contain; pointer-events: none; }
+.ava-deco { position: absolute; top: -10%; right: -8%; font-style: normal; font-size: calc(var(--s) * 0.32); line-height: 1; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35)); }
+@keyframes avaPulse { 50% { transform: scale(1.09); filter: brightness(1.15); } }
+.wardrobe, .shop-grid { display: grid; gap: 8px; margin-top: 8px; }
+.wardrobe { grid-template-columns: repeat(3, 1fr); }
+.shop-grid { grid-template-columns: repeat(2, 1fr); }
+.item, .lot { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 10px 4px 8px; border-radius: 16px; border: 3px solid var(--rc); background: linear-gradient(170deg, var(--c1), #fff); text-align: center; }
+.item span:not(.ava), .lot span:not(.ava) { font-size: 12px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.item small, .lot small { font-size: 10px; color: var(--muted); }
+.item.on { box-shadow: 0 0 0 3px var(--accent), var(--shadow); }
+.item.locked { border-color: #ddd1cb; background: #f4ece8; }
+.item.locked .ava { filter: grayscale(0.8) opacity(0.55); }
+.lot-card { width: 76px; height: 76px; object-fit: contain; image-rendering: pixelated; }
+.lot .lot-rarity { font-weight: 800; color: var(--rc); filter: brightness(0.75); }
+.lot .btn { margin-top: auto; padding: 7px 14px; font-size: 13px; }
+.lot.sold { opacity: 0.55; }
+@media (prefers-reduced-motion: reduce) { .ava::before { animation: none !important; } }
