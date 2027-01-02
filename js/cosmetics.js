@@ -3,6 +3,7 @@
 import { state } from './state.js';
 import { artUrl, nameOf } from './data.js';
 import { counts } from './dex.js';
+import { ARTS } from './banners.js';
 
 const ava = (key, pokemon, rarity, title, extra = {}) => ({ key, kind: 'avatar', pokemon, rarity, title, ...extra });
 
@@ -13,29 +14,29 @@ export const AVATARS = [
   ava('char-1', 4, 'common', 'Чармандер', { shop: true }),
   ava('char-2', 5, 'rare', 'Чармілеон', { need: { type: 'copies', id: 4, n: 3 } }),
   ava('char-3', 6, 'epic', 'Чарізард', { need: { type: 'copies', id: 4, n: 5 } }),
-  ava('char-4', 6, 'epic', 'Чорний Чарізард', { shiny: true, shop: true }),
+  ava('char-4', 6, 'epic', 'Чорний Чарізард', { shiny: true, need: { type: 'stat', key: 'mergeBest', n: 9 } }),
   ava('char-5', 10034, 'legendary', 'Мега Чарізард X', { shop: true }),
 
   // Піплап: те саме
   ava('pip-1', 393, 'common', 'Піплап', { shop: true }),
   ava('pip-2', 394, 'rare', 'Прінплап', { need: { type: 'copies', id: 393, n: 3 } }),
   ava('pip-3', 395, 'epic', 'Емполеон', { need: { type: 'copies', id: 393, n: 5 } }),
-  ava('pip-4', 393, 'epic', 'Shiny Піплап', { shiny: true, shop: true }),
+  ava('pip-4', 393, 'epic', 'Shiny Піплап', { shiny: true, need: { type: 'stat', key: 'catchGames', n: 20 } }),
   ava('pip-5', 395, 'legendary', 'Імператор Shiny', { shiny: true, shop: true }),
 
-  ava('bulba', 1, 'common', 'Бульбазавр', { shop: true }),
-  ava('squirtle', 7, 'common', 'Сквіртл', { shop: true }),
+  ava('bulba', 1, 'common', 'Бульбазавр', { need: { type: 'stat', key: 'petTaps', n: 300 } }),
+  ava('squirtle', 7, 'common', 'Сквіртл', { need: { type: 'stat', key: 'catchGames', n: 5 } }),
   ava('jiggly', 39, 'common', 'Джиґліпаф', { shop: true }),
   ava('psyduck', 54, 'common', 'Псайдак', { shop: true }),
-  ava('togepi', 175, 'common', 'Тоґепі', { shop: true }),
+  ava('togepi', 175, 'common', 'Тоґепі', { need: { type: 'stat', key: 'eggs', n: 3 } }),
   ava('ditto', 132, 'common', 'Дітто', { shop: true }),
-  ava('eevee', 133, 'rare', 'Іві', { shop: true }),
-  ava('snorlax', 143, 'rare', 'Снорлакс', { shop: true }),
+  ava('eevee', 133, 'rare', 'Іві', { need: { type: 'stat', key: 'eggShiny', n: 1 } }),
+  ava('snorlax', 143, 'rare', 'Снорлакс', { need: { type: 'stat', key: 'petTaps', n: 1500 } }),
   ava('mimikyu', 778, 'rare', 'Мімік’ю', { shop: true }),
-  ava('umbreon', 197, 'rare', 'Амбреон', { shop: true }),
+  ava('umbreon', 197, 'rare', 'Амбреон', { need: { type: 'stat', key: 'trickPlays', n: 30 } }),
   ava('sylveon', 700, 'epic', 'Сільвеон', { shop: true }),
-  ava('gardevoir', 282, 'epic', 'Ґардевуар', { shop: true }),
-  ava('mewtwo', 150, 'legendary', 'М’юту', { shop: true }),
+  ava('gardevoir', 282, 'epic', 'Ґардевуар', { need: { type: 'stat', key: 'quizPerfect', n: 3 } }),
+  ava('mewtwo', 150, 'legendary', 'М’юту', { need: { type: 'stat', key: 'guessWins', n: 20 } }),
   ava('lugia', 249, 'legendary', 'Луґія', { shop: true }),
 
   ava('lucario', 448, 'rare', 'Лукаріо', { need: { type: 'days', n: 14 } }),
@@ -43,6 +44,10 @@ export const AVATARS = [
   ava('mew', 151, 'epic', 'М’ю', { need: { type: 'dex', n: 100 } }),
   ava('dragonite', 149, 'epic', 'Драґонайт', { need: { type: 'shiny', n: 10 } }),
   ava('rayquaza', 384, 'legendary', 'Рейкваза', { need: { type: 'dex', n: 400 } }),
+  ava('wooloo', 831, 'rare', 'Вулу-клубочок', { need: { type: 'stat', key: 'threadWins', n: 3 } }),
+  ava('leavanny', 542, 'epic', 'Леванні-швачка', { need: { type: 'stat', key: 'threadWins', n: 20 } }),
+  ava('sunflora', 192, 'common', 'Санфлора', { need: { type: 'stat', key: 'mosaicWins', n: 1 } }),
+  ava('smeargle', 235, 'epic', 'Смірґл-художник', { need: { type: 'stat', key: 'mosaicWins', n: 12 } }),
   ava('arceus', 493, 'legendary', 'Арсеус', { need: { type: 'bought', n: 75 } }),
 ];
 
@@ -54,16 +59,16 @@ export const FRAMES = [
   frame('plain', 'common', 'Простенька', '#ffd9b8', { start: true }),
   frame('peach', 'common', 'Персик', '#ff9a6b', { shop: true }),
   frame('mint', 'common', 'М’ята', '#6fd6a8', { shop: true }),
-  frame('sky', 'common', 'Небо', '#6db8ff', { shop: true }),
-  frame('lilac', 'common', 'Бузок', '#b79bff', { shop: true }),
+  frame('sky', 'common', 'Небо', '#6db8ff', { need: { type: 'stat', key: 'memoryWins', n: 5 } }),
+  frame('lilac', 'common', 'Бузок', '#b79bff', { need: { type: 'stat', key: 'guessWins', n: 3 } }),
   frame('candy', 'rare', 'Льодяник', 'repeating-conic-gradient(#ff5f8f 0 20deg, #fff 20deg 40deg)', { shop: true }),
   frame('sunset', 'rare', 'Захід сонця', 'linear-gradient(160deg, #ffd166, #ff5f8f, #7b4dd6)', { shop: true }),
-  frame('ocean', 'rare', 'Океан', 'linear-gradient(200deg, #b8f0ff, #3b82f6, #123a8c)', { shop: true, deco: '🌊' }),
-  frame('sakura', 'epic', 'Сакура', conic('#ffd1e3', '#ff8fb3', '#fff0f5', '#ff6fa5'), { shop: true, deco: '🌸', anim: 'spin' }),
+  frame('ocean', 'rare', 'Океан', 'linear-gradient(200deg, #b8f0ff, #3b82f6, #123a8c)', { need: { type: 'stat', key: 'catchBest', n: 25 }, deco: '🌊' }),
+  frame('sakura', 'epic', 'Сакура', conic('#ffd1e3', '#ff8fb3', '#fff0f5', '#ff6fa5'), { need: { type: 'stat', key: 'mosaicWins', n: 5 }, deco: '🌸', anim: 'spin' }),
   frame('aurora', 'epic', 'Аврора', conic('#3dffc0', '#3b82f6', '#a24be8'), { shop: true, anim: 'spin' }),
-  frame('love', 'epic', 'Закоханість', conic('#ff2f6d', '#ffb3cd', '#ff5f8f'), { shop: true, deco: '💞', anim: 'pulse' }),
+  frame('love', 'epic', 'Закоханість', conic('#ff2f6d', '#ffb3cd', '#ff5f8f'), { need: { type: 'stat', key: 'petTaps', n: 1000 }, deco: '💞', anim: 'pulse' }),
   frame('galaxy', 'legendary', 'Галактика', conic('#14052e', '#6d3bbf', '#ff7ad9', '#14052e', '#7ae7ff'), { shop: true, deco: '🪐', anim: 'spin' }),
-  frame('rainbow', 'legendary', 'Веселковий вибух', conic('#ff3b3b', '#ffb02e', '#ffee32', '#3ddc6a', '#3bb8ff', '#a24be8'), { shop: true, deco: '🌈', anim: 'spin' }),
+  frame('rainbow', 'legendary', 'Веселковий вибух', conic('#ff3b3b', '#ffb02e', '#ffee32', '#3ddc6a', '#3bb8ff', '#a24be8'), { need: { type: 'memoryFast', n: 8 }, deco: '🌈', anim: 'spin' }),
 
   // за рівні: чим далі, тим нахабніше
   frame('lv10', 'rare', 'Бронза тренерки', conic('#8a4b1f', '#e7a15c', '#b86b2e'), { need: { type: 'level', n: 10 } }),
@@ -72,6 +77,12 @@ export const FRAMES = [
   frame('lv40', 'epic', 'Кристал', conic('#e0fbff', '#7ae7ff', '#c48bff', '#ffffff'), { need: { type: 'level', n: 40 }, deco: '💎', anim: 'spin' }),
   frame('lv50', 'legendary', 'Корона чемпіонки', conic('#f0a61c', '#fff6c9', '#ff4f81', '#fff6c9'), { need: { type: 'level', n: 50 }, deco: '👑', anim: 'spin' }),
   frame('lv60', 'legendary', 'Богиня покемонів', conic('#fff', '#ffe066', '#ff7ad9', '#7ae7ff', '#a8ff78'), { need: { type: 'level', n: 60 }, deco: '🦄', anim: 'spin' }),
+
+  // за ігри
+  frame('yarn', 'epic', 'Клубочок', conic('#ff5f6d', '#ffe14d', '#52c66b', '#35b8e8', '#c465e0'), { need: { type: 'stat', key: 'threadWins', n: 10 }, deco: '🧶', anim: 'spin' }),
+  frame('evolution', 'legendary', 'Повна еволюція', conic('#3dffc0', '#fff', '#a24be8', '#ffe066'), { need: { type: 'stat', key: 'mergeBest', n: 10 }, deco: '🧬', anim: 'spin' }),
+  frame('gallery-char', 'legendary', 'Галерея Чармандера', conic('#ff3d00', '#fff1a8', '#ff7a1a', '#fff'), { need: { type: 'arts', id: 4, n: 8 }, deco: '🎨', anim: 'spin' }),
+  frame('gallery-pip', 'legendary', 'Галерея Піплапа', conic('#1d4fa8', '#fff', '#3b8ef0', '#e8fbff'), { need: { type: 'arts', id: 393, n: 8 }, deco: '🐧', anim: 'spin' }),
 
   // за колекцію
   frame('flame', 'epic', 'Вогник Чармандера', conic('#ff3d00', '#ffd23f', '#ff7a1a', '#ffab24'), { need: { type: 'copies', id: 4, n: 5 }, deco: '🔥', anim: 'spin' }),
@@ -88,7 +99,12 @@ export const cosmeticId = (c) => `${c.kind}:${c.key}`;
 export const isUnlocked = (c) => !!c.start || state.owned.includes(cosmeticId(c));
 
 export function needProgress(need) {
+  if (need.type === 'memoryFast') {
+    return { have: state.stats.memoryBest && state.stats.memoryBest <= need.n ? 1 : 0, total: 1 };
+  }
   const have = {
+    stat: () => state.stats[need.key] ?? 0,
+    arts: () => state.arts.filter((key) => ARTS.some((a) => a.key === key && a.pokemon === need.id)).length,
     level: () => state.level,
     copies: () => state.dex[need.id]?.c ?? 0,
     dex: () => counts().total,
@@ -101,7 +117,24 @@ export function needProgress(need) {
 }
 
 export function needText(need) {
+  const stat = {
+    petTaps: `Погладь покемона дня ${need.n} разів`,
+    mergeBest: `2048: збери плитку ${need.n} рівня`,
+    catchGames: `Зіграй у Покемонопад ${need.n} разів`,
+    catchBest: `Спіймай ${need.n} покемонів за один Покемонопад`,
+    eggs: `Висиди ${need.n} яйця`,
+    eggShiny: 'Нехай з яйця вилупиться Shiny',
+    trickPlays: `Відкрий картку з підвохом ${need.n} разів`,
+    quizPerfect: `«Який тип?» без помилок: ${need.n} рази`,
+    guessWins: `Вгадай силует ${need.n} разів`,
+    memoryWins: `Виграй «Знайди пару» ${need.n} разів`,
+    threadWins: `Пройди рівнів у Клубочках: ${need.n}`,
+    mosaicWins: `Віднови мозаїк: ${need.n}`,
+  };
   return {
+    stat: () => stat[need.key],
+    memoryFast: () => `«Знайди пару» за ${need.n} ходів`,
+    arts: () => `Збери всі арти: ${nameOf(need.id)}`,
     level: () => `Досягни ${need.n} рівня`,
     copies: () => `Збери ${need.n} ${need.n < 5 ? 'копії' : 'копій'}: ${nameOf(need.id)}`,
     dex: () => `${need.n} різних покемонів`,

@@ -1,12 +1,13 @@
 // Крутки: банери, шанси, pity.
 import {
-  BANNERS, RARITY_ORDER, RARITY_RATES, NATURAL_SHINY_CHANCE, GUARANTEE_RARE_IN_X10, XP,
+  BANNERS, RARITY_ORDER, RARITY_RATES, NATURAL_SHINY_CHANCE, GUARANTEE_RARE_IN_X10, XP, ART_RARITY, DUPLICATE_DUST,
 } from './config.js';
 import { state, save, spend, addXp, todayKey } from './state.js';
 import {
   ALL_IDS, TYPES, TYPE_NAMES, GENERATIONS, rarityOf, idsOfType, hasTypes, hash,
 } from './data.js';
-import { grant, claimMilestones } from './dex.js';
+import { grant, claimMilestones, entry } from './dex.js';
+import { ARTS, eventOfDay } from './banners.js';
 
 const byRarity = (ids, rarity) => ids.filter((id) => rarityOf(id) === rarity);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -35,6 +36,7 @@ export function themeOfDay(date = todayKey()) {
 }
 
 function poolFor(bannerId) {
+  if (bannerId === 'event') return eventOfDay().ids;
   return bannerId === 'theme' ? themeOfDay().ids : ALL_IDS;
 }
 
@@ -80,17 +82,39 @@ function pullOne(bannerId, pool, forceRare) {
   return { ...grant(id, shiny), pity: pity && rarityOf(id) === 'legendary' };
 }
 
+// День маскота: замість покемона випадає його арт. Копії не рахуються, щоб не фармити ачівки
+function pullArt(mascot, forceRare) {
+  const { softStart, softStep, hard } = BANNERS.event.pity;
+  const n = state.pity.event + 1;
+  let r = Math.random() * 100;
+  let rarity = RARITY_ORDER.find((k) => (r -= ART_RARITY[k]) < 0) ?? 'common';
+  if (forceRare && RARITY_ORDER.indexOf(rarity) < 2) rarity = 'rare';
+  const pity = n >= hard || Math.random() * 100 < Math.max(0, n - softStart) * softStep;
+  if (pity) rarity = 'legendary';
+  const art = pick(ARTS.filter((a) => a.pokemon === mascot && a.rarity === rarity));
+  state.pity.event = rarity === 'legendary' ? 0 : n;
+  state.stats.pulls += 1;
+
+  const res = { id: mascot, art, rarity, shiny: false, autoShiny: false, isNew: !state.arts.includes(art.key), dust: 0, gems: 0, pity };
+  if (res.isNew) state.arts.push(art.key);
+  else res.dust = DUPLICATE_DUST[rarity];
+  state.wallet.dust += res.dust;
+  if (!entry(mascot).n) state.dex[mascot] = { ...entry(mascot), n: true, c: Math.max(1, entry(mascot).c) };
+  return res;
+}
+
 export function pull(bannerId, count) {
   const banner = BANNERS[bannerId];
   const cost = count === 10 ? banner.cost10 : banner.cost1;
   if (!spend(banner.currency, cost)) return { ok: false, currency: banner.currency };
 
   const pool = poolFor(bannerId);
+  const mascot = bannerId === 'event' ? eventOfDay().mascot : null;
   const results = [];
   for (let i = 0; i < count; i++) {
     const needRare = GUARANTEE_RARE_IN_X10 && count === 10 && i === 9
       && !results.some((r) => RARITY_ORDER.indexOf(r.rarity) >= 2);
-    results.push(pullOne(bannerId, pool, needRare));
+    results.push(mascot ? pullArt(mascot, needRare) : pullOne(bannerId, pool, needRare));
   }
   addXp(results.reduce((sum, r) => sum + XP.pull + (r.isNew ? XP.newPokemon : 0), 0));
   const milestones = claimMilestones();

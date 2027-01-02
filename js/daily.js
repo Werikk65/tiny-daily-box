@@ -3,7 +3,7 @@ import { PET, CALENDAR, STREAK, TRICK_CARD, TRICK_TWIST, TRICK_PLAYS, DEX_MAX, X
 import { PROMO_CODES, SPECIAL_DAYS, MY_REACTIONS, MY_WISHES, GREETINGS, DEFAULT_NAME, HOME_NOTE } from './overrides.js';
 import { PET_REACTIONS } from './phrases.js';
 import { WISHES } from './wishes.js';
-import { state, save, addReward, addXp, todayKey } from './state.js';
+import { state, save, addReward, addXp, bump, todayKey } from './state.js';
 import { hash } from './data.js';
 import { grant, claimMilestones } from './dex.js';
 
@@ -75,6 +75,7 @@ export function pet() {
   const today = todayKey();
   const d = state.daily;
   const reaction = nextReaction();
+  bump('petTaps');
   let reward = null;
   let gems = 0;
   if (d.petDate !== today) {
@@ -172,6 +173,7 @@ export function playTrick(index) {
   };
   addReward(trickPrize(d.trickResult));
   addXp(XP.trick);
+  bump('trickPlays');
   save();
   return d.trickResult;
 }

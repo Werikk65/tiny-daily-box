@@ -3,6 +3,7 @@ import {
   BANNERS, CURRENCIES, RARITY_ORDER, RARITY_NAMES, CALENDAR, STREAK,
   AUTO_SHINY_COPIES, DEX_MAX,
 } from './config.js';
+import { ALL_IDS } from './data.js';
 import { state, save, exportSave, importSave, resetSave, todayKey } from './state.js';
 import {
   nameOf, typesOf, rarityOf, artUrl, spriteUrl, padId, hash, TYPES, TYPE_NAMES, GENERATIONS, hasTypes,
@@ -15,6 +16,7 @@ import { party } from './party.js';
 import { renderGames, rewardText } from './games.js';
 import { awardsHtml } from './awards.js';
 import { claimCosmetics } from './cosmetics.js';
+import { ARTS, eventOfDay, bannerInfo } from './banners.js';
 import { claimLevels } from './profile.js';
 import { renderChip, renderProfile, renderShop } from './profileui.js';
 
@@ -104,8 +106,8 @@ export function askName() {
 
 // ---------- картка покемона ----------
 
-function cardHtml(id, { shiny = false, badge = '', locked = false } = {}) {
-  const rarity = rarityOf(id);
+function cardHtml(id, { shiny = false, badge = '', locked = false, art = null } = {}) {
+  const rarity = art?.rarity ?? rarityOf(id);
   const types = typesOf(id).map((t) => `<i class="type t-${t}">${TYPE_NAMES[t]}</i>`).join('');
   return `<div class="card r-${rarity}${shiny ? ' shiny' : ''}${locked ? ' locked' : ''}" data-id="${id}">
     <div class="card-inner">
@@ -113,9 +115,10 @@ function cardHtml(id, { shiny = false, badge = '', locked = false } = {}) {
       <div class="card-holo"></div>
       <div class="card-num">${padId(id)}</div>
       ${shiny ? `<div class="card-shiny">✦ Shiny ${'★'.repeat(dex.starsOf(id))}</div>` : ''}
-      <img class="card-art" src="${artUrl(id, shiny)}" alt="${esc(nameOf(id))}" loading="lazy">
+      <img class="card-art${art?.pixel ? ' pixel' : ''}" src="${art?.url ?? artUrl(id, shiny)}" alt="${esc(nameOf(id))}" loading="lazy">
       <div class="card-info">
         <div class="card-name">${esc(nameOf(id))}</div>
+        ${art ? `<div class="card-art-title">«${art.title}»</div>` : ''}
         <div class="card-types">${types}</div>
         <div class="card-rarity">${RARITY_NAMES[rarity]}</div>
       </div>
@@ -289,21 +292,38 @@ function showMilestones(list) {
 
 // ---------- крутки ----------
 
+// Стрічка тих, хто може випасти: список дублюється, щоб крутитись без шва
+function carouselHtml(bannerId) {
+  const event = bannerId === 'event' ? eventOfDay() : null;
+  let items;
+  if (event?.mascot) {
+    items = ARTS.filter((a) => a.pokemon === event.mascot)
+      .map((a) => ({ id: a.pokemon, url: a.url, rarity: a.rarity }));
+  } else {
+    let pool = ALL_IDS;
+    if (bannerId === 'daily') pool = featuredIds();
+    if (bannerId === 'theme') pool = themeOfDay().ids;
+    if (event) pool = event.ids;
+    const list = [...pool].map((id) => [hash(`${todayKey()}:${bannerId}:${id}`), id])
+      .sort((a, b) => a[0] - b[0]).slice(0, 24).map(([, id]) => id);
+    items = list.map((id) => ({ id, url: spriteUrl(id, bannerId === 'shiny'), rarity: rarityOf(id) }));
+  }
+  while (items.length < 8) items = [...items, ...items];
+  const row = items.map((it) => `<button class="mini r-${it.rarity}" data-info="${it.id}">
+    <img src="${it.url}" alt=""></button>`).join('');
+  return `<div class="carousel"><div class="track" style="--time:${items.length * 2}s">${row}${row}</div></div>`;
+}
+
 function renderGacha() {
-  const b = BANNERS[currentBanner];
+  const b = bannerInfo(currentBanner);
   const icon = CURRENCIES[b.currency].icon;
   const left = Math.max(1, b.pity.hard - state.pity[currentBanner]);
-  let extra = '';
-  if (currentBanner === 'daily') {
-    extra = `<div class="featured">${featuredIds().map((id) =>
-      `<button class="mini r-${rarityOf(id)}" data-info="${id}"><img src="${spriteUrl(id)}" alt="${esc(nameOf(id))}"></button>`).join('')}</div>`;
-  } else if (currentBanner === 'theme') {
-    extra = `<p class="theme-label">${esc(themeOfDay().label)}</p>`;
-  }
+  const label = currentBanner === 'theme' ? `<p class="theme-label">${esc(themeOfDay().label)}</p>` : '';
+  const extra = label + carouselHtml(currentBanner);
 
   $('#view').innerHTML = `
     <div class="chips">
-      ${Object.entries(BANNERS).map(([key, v]) =>
+      ${Object.keys(BANNERS).map((key) => [key, bannerInfo(key)]).map(([key, v]) =>
         `<button class="chip${key === currentBanner ? ' on' : ''}" data-banner="${key}">${v.emoji} ${v.title}</button>`).join('')}
     </div>
     <section class="panel center banner b-${currentBanner}">
@@ -348,6 +368,7 @@ function onPull(count) {
 }
 
 const badgeFor = (r) => {
+  if (r.art) return r.isNew ? 'Новий арт!' : `Дубль · +${r.dust} 🔮`;
   if (r.autoShiny) return '✦ Shiny за 5/5!';
   if (r.isNew) return 'Нова!';
   if (r.shiny) return `★${r.stars} · +${r.dust} 🔮${r.gems ? ` +${r.gems} 💎` : ''}`;
@@ -366,7 +387,7 @@ async function openPack({ results, milestones }, bannerId) {
     <div class="pack-grid ${many ? 'many' : 'one'}">
       ${results.map((r, i) => `<div class="flip r-${r.rarity}" data-i="${i}">
         <div class="flip-back">🔥</div>
-        <div class="flip-front">${cardHtml(r.id, { shiny: r.shiny || r.autoShiny, badge: badgeFor(r) })}</div>
+        <div class="flip-front">${cardHtml(r.id, { shiny: r.shiny || r.autoShiny, badge: badgeFor(r), art: r.art })}</div>
       </div>`).join('')}
     </div>
     <div class="row pack-actions">
@@ -410,7 +431,7 @@ async function openPack({ results, milestones }, bannerId) {
   if (many) {
     slots.forEach((slot, i) => {
       slot.onclick = () => openModal(`<div class="single">${cardHtml(results[i].id,
-        { shiny: results[i].shiny || results[i].autoShiny })}</div>`);
+        { shiny: results[i].shiny || results[i].autoShiny, art: results[i].art })}</div>`);
     });
   }
   showMilestones(milestones);
@@ -442,6 +463,7 @@ function renderDex() {
       <button class="chip${dexFilters.mode === 'normal' ? ' on' : ''}" data-mode="normal">Звичайні ${c.normal}/${DEX_MAX}</button>
       <button class="chip${dexFilters.mode === 'shiny' ? ' on' : ''}" data-mode="shiny">✦ Shiny ${c.shiny}/${DEX_MAX}</button>
       <button class="chip${dexFilters.mode === 'awards' ? ' on' : ''}" data-mode="awards">🏆 Ачівки</button>
+      <button class="chip${dexFilters.mode === 'arts' ? ' on' : ''}" data-mode="arts">🎨 Арти ${state.arts.length}/${ARTS.length}</button>
     </div>
     <div class="filters">
       <input type="search" data-f="query" placeholder="Ім’я або номер" value="${esc(dexFilters.query)}">
@@ -454,6 +476,18 @@ function renderDex() {
     <div id="dex-more"></div>`;
 
   $$('[data-mode]').forEach((el) => { el.onclick = () => { dexFilters.mode = el.dataset.mode; renderDex(); }; });
+  if (dexFilters.mode === 'arts') {
+    $('.filters').remove();
+    $('#dex-grid').outerHTML = artsHtml();
+    $$('[data-art]').forEach((el) => {
+      el.onclick = () => {
+        const art = ARTS.find((a) => a.key === el.dataset.art);
+        if (!state.arts.includes(art.key)) { toast('Лови його на дні Чармандера чи Піплапа 🎪'); return; }
+        openModal(`<div class="single">${cardHtml(art.pokemon, { art })}</div>`);
+      };
+    });
+    return;
+  }
   if (dexFilters.mode === 'awards') {
     $('.filters').remove();
     $('#dex-grid').outerHTML = awardsHtml();
@@ -471,6 +505,15 @@ function renderDex() {
     if (cell) openDexCard(Number(cell.dataset.id), dexFilters.mode === 'shiny');
   };
   fillDex();
+}
+
+function artsHtml() {
+  return [4, 393].map((mascot) => `<section class="panel"><h2>${esc(nameOf(mascot))}</h2><div class="dex-grid">
+    ${ARTS.filter((a) => a.pokemon === mascot).map((a) => {
+    const owned = state.arts.includes(a.key);
+    return `<button class="cell r-${a.rarity}${owned ? '' : ' missing'}" data-art="${a.key}">
+      <img src="${a.url}" alt="" loading="lazy" width="96" height="96"><small>${RARITY_NAMES[a.rarity]}</small><span>${a.title}</span></button>`;
+  }).join('')}</div></section>`).join('');
 }
 
 // Рендер порціями: 1025 клітинок одразу підвісили б телефон

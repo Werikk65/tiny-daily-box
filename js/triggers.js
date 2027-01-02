@@ -40,6 +40,7 @@ const isTop = (r) => r.shiny || r.autoShiny || r.rarity === 'legendary';
 export function pullTriggers(results, milestones, bannerId) {
   const keys = [];
   if (milestones.length) keys.push('gestalt');
+  if (results.some((r) => r.art && r.isNew)) keys.push('newArt');
   if (results.some((r) => r.autoShiny)) keys.push('whoIsThis');
   if (results.some((r) => r.pity)) keys.push('patience');
   if (results.length === 10 && isTop(results[9])) keys.push('lastBeauty');

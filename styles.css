@@ -413,3 +413,46 @@ button.trick:active { transform: scale(0.94) rotate(-3deg); }
 .lot .btn { margin-top: auto; padding: 7px 14px; font-size: 13px; }
 .lot.sold { opacity: 0.55; }
 @media (prefers-reduced-motion: reduce) { .ava::before { animation: none !important; } }
+
+/* ---------- карусель банера й арти ---------- */
+.carousel { overflow: hidden; margin: 10px -16px; padding: 4px 0; -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.track { display: flex; width: max-content; animation: marquee var(--time) linear infinite; }
+.track .mini { flex: 0 0 auto; margin-right: 6px; }
+.track .mini img { object-fit: contain; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+.b-event { background: linear-gradient(160deg, #ffb02e, #ff5f8f 55%, #7b4dd6); }
+.card-art.pixel, .cell img[src*="versions"], .cell img[src*="showdown"] { image-rendering: pixelated; }
+.card-art-title { font-size: 6.5cqw; font-weight: 800; color: var(--muted); }
+
+/* ---------- 2048 ---------- */
+.merge-ladder { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; font-size: 10px; font-weight: 800; color: var(--muted); }
+.merge-ladder span { display: flex; flex-direction: column; align-items: center; width: 30px; }
+.merge-ladder img { width: 30px; height: 30px; image-rendering: pixelated; }
+.merge-board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: auto 0 0; padding: 8px; border-radius: 18px; background: #e7c9b4; touch-action: none; }
+.tile { position: relative; aspect-ratio: 1; border-radius: 12px; display: grid; place-items: center; background: #f4e3d6; }
+.tile img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+.tile small { position: absolute; top: 2px; left: 5px; font-size: 10px; font-weight: 900; opacity: 0.6; }
+.tile.v1 { background: #fff7c2; } .tile.v2 { background: #ffe680; } .tile.v3 { background: #e9c9a0; } .tile.v4 { background: #bfe8b0; }
+.tile.v5 { background: #b5defa; } .tile.v6 { background: #86c5ff; } .tile.v7 { background: #ffc08a; } .tile.v8 { background: #ff9a76; }
+.tile.v9 { background: #ff7448; } .tile.v10 { background: #d6a8ff; } .tile.v11 { background: linear-gradient(135deg, #fff3a0, #ff9ee0, #9ad8ff); }
+.tile.pop { animation: popCard 0.25s; }
+
+/* ---------- клубочки ---------- */
+.spools { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 26px 8px; flex: 1; }
+.spool { display: flex; flex-direction: column-reverse; width: 50px; height: 152px; padding: 6px 5px; border-radius: 10px 10px 24px 24px; background: rgb(255 255 255 / 0.75); border: 3px solid #d9b99f; transition: transform 0.2s; }
+.spool.up { transform: translateY(-14px); border-color: var(--accent); box-shadow: var(--shadow); }
+.spool i { display: block; height: 33px; flex: 0 0 auto; border-radius: 12px; background: repeating-linear-gradient(165deg, transparent 0 5px, rgb(255 255 255 / 0.35) 5px 7px), var(--c); box-shadow: inset 0 -4px 6px rgb(0 0 0 / 0.18); }
+.spool i.wind { animation: wind 0.35s ease-out; }
+@keyframes wind { from { transform: translateY(-40px) scaleX(0.3); opacity: 0; } }
+
+/* ---------- мозаїка ---------- */
+.mosaic { display: grid; grid-template-columns: repeat(var(--w), 1fr); gap: 1px; width: min(100%, 54vh); margin: auto; padding: 8px; border-radius: 18px; background: #fff; box-shadow: var(--shadow); touch-action: manipulation; }
+.spot { position: relative; aspect-ratio: 1; padding: 0; border-radius: 4px; background: color-mix(in srgb, var(--t) 72%, #fff); }
+.spot i { position: absolute; inset: 17%; border-radius: 50%; box-shadow: inset 0 -2px 3px rgb(0 0 0 / 0.25), inset 0 2px 2px rgb(255 255 255 / 0.5); }
+.spot i::after { content: ""; position: absolute; inset: 38% 30%; background: radial-gradient(circle, rgb(0 0 0 / 0.35) 45%, transparent 55%) 0 0 / 50% 100%; }
+.spot:not(.ok) i { outline: 2px dashed rgb(60 40 40 / 0.45); outline-offset: -2px; }
+.spot.ok i { inset: 5%; }
+.spot.up i { transform: translateY(-4px) scale(1.18); box-shadow: 0 4px 6px rgb(0 0 0 / 0.4); z-index: 2; }
+.mosaic.done { animation: popCard 0.6s; }
+.mosaic.done .spot i::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .track { animation: none; } }

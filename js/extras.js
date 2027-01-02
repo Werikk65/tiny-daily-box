@@ -1,9 +1,10 @@
 // Ще дві гри: «Який тип?» та яйце-сюрприз.
 import { QUIZ, EGG, RARITY_ORDER, RARITY_RATES, RARITY_NAMES, DEX_MAX, XP } from './config.js';
-import { state, save, addReward, addXp, todayKey } from './state.js';
+import { state, save, addReward, addXp, bump, todayKey } from './state.js';
 import { ALL_IDS, TYPES, TYPE_NAMES, nameOf, typesOf, rarityOf, spriteUrl, artUrl, hasTypes } from './data.js';
 import { grant, claimMilestones } from './dex.js';
 import { party } from './party.js';
+import { fire } from './triggers.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -23,6 +24,7 @@ function playQuiz() {
 
   const finish = () => {
     let reward = null;
+    if (right === QUIZ.rounds) { bump('quizPerfect'); save(); }
     if (ui.playsLeft('quizPlays', QUIZ) > 0) {
       ui.gameStatus().quizPlays += 1;
       reward = { stars: right * QUIZ.perRight.stars, dust: right * QUIZ.perRight.dust };
@@ -92,6 +94,8 @@ export function tapEgg() {
   d.eggShiny = shiny;
   const result = grant(id, shiny);
   addXp(XP.egg);
+  bump('eggs');
+  if (shiny) bump('eggShiny');
   claimMilestones();
   save();
   return result;
@@ -134,6 +138,7 @@ export function renderExtras(view, helpers) {
     if (!result) return;
     egg.onclick = null;
     await party(result.rarity);
+    if (result.shiny) fire('shinyEgg');
     ui.rerender();
     ui.toast(`Вилупився ${nameOf(result.id)}${result.shiny ? ' ✦ Shiny' : ''}! 🐣`);
   };

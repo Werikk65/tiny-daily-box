@@ -1,10 +1,11 @@
 // Вкладка «Ігри»: силует дня, картка з підвохом, ягідний дощ, пари.
 import { GUESS, CATCH, MEMORY, TRICK_TWIST, TRICK_PLAYS, CURRENCIES, DEX_MAX, XP } from './config.js';
 import { renderExtras } from './extras.js';
-import { state, save, addReward, addXp, todayKey } from './state.js';
+import { state, save, addReward, addXp, bump, todayKey } from './state.js';
 import { nameOf, typesOf, artUrl, spriteUrl, hash, hasTypes, TYPE_NAMES } from './data.js';
 import * as daily from './daily.js';
 import { fire } from './triggers.js';
+import { renderMinigames } from './minigames.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -57,6 +58,7 @@ export function guess(input) {
   d.guessReward = rollGuessReward();
   addReward(d.guessReward);
   addXp(XP.guess);
+  bump('guessWins');
   save();
   return d.guessReward;
 }
@@ -82,7 +84,7 @@ function guessHtml() {
 
 function gameStatus() {
   const d = state.daily;
-  if (d.gameDate !== todayKey()) Object.assign(d, { gameDate: todayKey(), berryPlays: 0, memoryPlays: 0, quizPlays: 0 });
+  if (d.gameDate !== todayKey()) Object.assign(d, { gameDate: todayKey(), berryPlays: 0, memoryPlays: 0, quizPlays: 0, threadPlays: 0, mosaicPlays: 0, mergeTop: 0 });
   return d;
 }
 
@@ -147,7 +149,10 @@ function playCatch() {
     clearInterval(spawner);
     clearInterval(clock);
     field.innerHTML = '';
-    if (paid) { addReward(earned); if (caught) addXp(XP.catch); save(); }
+    if (paid) { addReward(earned); if (caught) addXp(XP.catch); }
+    if (caught) bump('catchGames');
+    state.stats.catchBest = Math.max(state.stats.catchBest ?? 0, caught);
+    save();
     if (closed) closeGame();
     else {
       showResult(root, `Спіймано: ${caught}`, paid ? earned : null,
@@ -197,6 +202,9 @@ function playMemory() {
       }
       found += 1;
       if (found < MEMORY.pairs) return;
+      bump('memoryWins');
+      state.stats.memoryBest = Math.min(state.stats.memoryBest || moves, moves);
+      save();
       let reward = null;
       if (playsLeft('memoryPlays', MEMORY) > 0) {
         gameStatus().memoryPlays += 1;
@@ -286,6 +294,7 @@ export function renderGames(view, helpers) {
   $('#berry', view).onclick = playCatch;
   renderExtras(view, { toast, rerender, openGame, showResult, closeGame, gameStatus, playsLeft });
   $('#memory', view).onclick = playMemory;
+  renderMinigames(view, { toast, rerender, openGame, showResult, closeGame, gameStatus, playsLeft, rewardText });
   const form = $('#guess', view);
   if (!form) return;
   form.onsubmit = (e) => {

@@ -57,6 +57,13 @@ export const BANNERS = {
     currency: 'stars', cost1: 100, cost10: 900,
     pity: { softStart: 52, softStep: 3, hard: 75 },
   },
+  event: {
+    title: 'Подія дня',
+    emoji: '🎪',
+    desc: 'Щодня нова тема',
+    currency: 'stars', cost1: 100, cost10: 900,
+    pity: { softStart: 40, softStep: 3, hard: 60 },
+  },
   shiny: {
     title: 'Shiny-only',
     emoji: '🌟',
@@ -108,7 +115,7 @@ export const LEVEL = {
 
 export const XP = {
   pull: 5, newPokemon: 10, firstPet: 20, petStars: 3, calendar: 50, streak: 50, trick: 5, promo: 40,
-  guess: 40, catch: 15, memory: 15, quiz: 20, egg: 25, purchase: 10,
+  guess: 40, puzzle: 15, catch: 15, memory: 15, quiz: 20, egg: 25, purchase: 10,
 };
 
 export const SHOP = {
@@ -127,6 +134,19 @@ export const SHOP = {
     { count: 75, reward: { dust: 1200, gems: 10 } },
   ],
 };
+
+// Колекційні арти на днях Чармандера та Піплапа
+export const ART_RARITY = { common: 50, uncommon: 27, rare: 15, epic: 6, legendary: 2 };
+
+// Нові ігри. У 2048 нагорода за велику плитку (номер сходинки) — раз на день
+export const MERGE = {
+  rewards: {
+    6: { stars: 60 }, 7: { stars: 100, dust: 20 }, 8: { stars: 150, dust: 40 },
+    9: { stars: 250, dust: 80, gems: 1 }, 10: { dust: 150, gems: 2 }, 11: { dust: 400, gems: 5 },
+  },
+};
+export const SORT = { playsPerDay: 3, reward: { stars: 140, dust: 35 }, startColors: 4, maxColors: 8, levelsPerColor: 3 };
+export const MOSAIC = { playsPerDay: 3, reward: { stars: 140, dust: 35 } };
 
 export const TRICK_PLAYS = 5; // скільки разів на день можна відкрити картку
 
@@ -186,6 +206,11 @@ export const TRIGGERS = {
     casino:     { text: 'Казино на мінімалках', emoji: '🎰', chance: 0.6, perDay: 5, reward: { dust: [26, 52] }, when: 'Картка з підвохом' },
     shopping:   { text: 'Шопінг-терапія!', emoji: '🛍️', chance: 0.5, perDay: 5, reward: { stars: [40, 80] }, when: 'Покупка в крамниці' },
     levelUp:    { text: 'Росте не по днях!', emoji: '🚀', chance: 1, force: true, perDay: 10, reward: { gems: [2, 3] }, when: 'Кожен 10-й рівень' },
+    evolve:     { text: 'Еволюція!', emoji: '🧬', chance: 0.7, force: true, perDay: 5, reward: { stars: [40, 70] }, when: 'Велика плитка в 2048' },
+    tidy:       { text: 'Все по поличках!', emoji: '🧶', chance: 0.7, force: true, perDay: 5, reward: { dust: [20, 40] }, when: 'Зібрані клубочки' },
+    restored:   { text: 'Краса відновлена!', emoji: '🖼️', chance: 0.7, force: true, perDay: 5, reward: { dust: [20, 40] }, when: 'Складена мозаїка' },
+    newArt:     { text: 'У рамочку!', emoji: '🎨', chance: 0.8, force: true, perDay: 8, reward: { stars: [40, 70] }, when: 'Новий арт Чармандера чи Піплапа' },
+    shinyEgg:   { text: 'Яйце з сюрпризом!', emoji: '🌟', chance: 1, force: true, perDay: 1, reward: { gems: [2, 3] }, when: 'Shiny з яйця' },
     lastBeauty: { text: 'Наостанок красиво', emoji: '💅', chance: 0.65, force: true, perDay: 10, reward: { gems: [1, 1] }, when: 'Топова карта десятою в x10' },
   },
 };
