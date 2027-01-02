@@ -7,7 +7,7 @@ export function createDefaultState() {
     wallet: { ...STARTING_WALLET },
     // dex[id] = { n: є звичайний, s: є shiny, c: скільки копій випало }
     dex: {},
-    pity: Object.fromEntries(Object.keys(BANNERS).map((k) => [k, 0])),
+    pity: Object.fromEntries([...Object.keys(BANNERS), 'scarce'].map((k) => [k, 0])),
     daily: {
       petDate: '', petGems: 0, gemCounter: 0, gemTarget: 0, starCounter: 0, starTarget: 0,
       calendarDate: '', calendarCount: 0,
@@ -33,6 +33,7 @@ export function createDefaultState() {
     merge: [], // поле 2048, щоб партія не губилась
     saves: {}, // незавершені рівні: yarn, mosaic
     bidoofDate: '', // коли востаннє приходив Бідуф
+    seenVersion: '', // для якої версії вже показали «Що нового»
     mergeScore: 0,
     // історія покемонів дня: potd['YYYY-MM-DD'] = { id, wish }
     potd: {},
@@ -114,6 +115,7 @@ function sanitize(raw) {
   out.merge = Array.isArray(src.merge) && src.merge.length === 16 ? src.merge.map((v) => Math.min(11, num(v, 0))) : [];
   out.mergeScore = num(src.mergeScore, 0);
   out.bidoofDate = str(src.bidoofDate);
+  out.seenVersion = str(src.seenVersion);
   // вміст перевіряє сама гра, коли відновлює рівень
   out.saves = Object.fromEntries(['yarn', 'mosaic'].filter((k) => isObj(src.saves?.[k])).map((k) => [k, src.saves[k]]));
   const found = Object.keys(out.dex).length;

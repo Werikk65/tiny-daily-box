@@ -15,7 +15,9 @@ import { fire, fireFirst, pullTriggers, setTriggerRenderer } from './triggers.js
 import { party } from './party.js';
 import { renderGames, rewardText } from './games.js';
 import { awardsHtml } from './awards.js';
-import { claimCosmetics } from './cosmetics.js';
+import { claimCosmetics, avatarHtml, findCosmetic } from './cosmetics.js';
+import { unlock } from './notify.js';
+import { NEWS } from './news.js';
 import { ARTS, MASCOT_IDS, THEMES, FUN_THEMES, themeEvent, funTheme, mascotOfDay, isOpen, bannerInfo } from './banners.js';
 import { claimLevels } from './profile.js';
 import { renderChip, renderProfile, renderShop } from './profileui.js';
@@ -103,6 +105,28 @@ export function askName() {
     close();
     render();
   };
+}
+
+// ---------- новини ----------
+
+const newsHtml = (list) => list.map((n) => `<section class="news-entry">
+  <h3>Версія ${n.version} · ${n.title}</h3><ul>${n.items.map((i) => `<li>${i}</li>`).join('')}</ul></section>`).join('');
+
+export function openNews(all = true) {
+  const { box, close } = openModal(`<h2 class="center">${all ? 'Новини 📰' : 'Що нового ✨'}</h2>
+    ${newsHtml(all ? NEWS : NEWS.slice(0, 1))}
+    <button class="btn wide" data-ok>Супер!</button>`);
+  box.classList.add('cloud');
+  $('[data-ok]', box).onclick = close;
+}
+
+// Один раз після оновлення. Новенькій гравчині ченджлог ні до чого
+export function announceNews() {
+  if (state.seenVersion === APP_VERSION) return;
+  const known = !!state.name;
+  state.seenVersion = APP_VERSION;
+  save();
+  if (known) openNews(false);
 }
 
 // ---------- картка покемона ----------
@@ -288,7 +312,7 @@ function onPromo(e) {
 }
 
 function showMilestones(list) {
-  list.forEach((m) => toast(`🧩 ${m.title}: ${rewardText(m.reward)}`));
+  list.forEach((m) => unlock({ art: '🏆', kicker: 'Нова ачівка!', title: m.title, note: rewardText(m.reward) }));
 }
 
 // ---------- крутки ----------
@@ -319,7 +343,8 @@ function renderGacha() {
   if (!isOpen(currentBanner)) currentBanner = 'standard'; // подія вже минула
   const b = bannerInfo(currentBanner);
   const icon = CURRENCIES[b.currency].icon;
-  const left = Math.max(1, b.pity.hard - state.pity[currentBanner]);
+  const spent = state.pity[b.pityKey ?? currentBanner];
+  const left = Math.max(1, b.pity.hard - spent);
   const extra = carouselHtml(currentBanner);
 
   $('#view').innerHTML = `
@@ -333,7 +358,7 @@ function renderGacha() {
       <p class="hint">${b.desc}</p>
       ${extra}
       <p class="pity">Легендарка гарантовано не пізніше ніж за <b>${left}</b></p>
-      <div class="pity-bar"><i style="width:${(state.pity[currentBanner] / b.pity.hard) * 100}%"></i></div>
+      <div class="pity-bar"><i style="width:${(spent / b.pity.hard) * 100}%"></i></div>
       <div class="row">
         <button class="btn ghost" data-pull="1">x1 · ${b.cost1} ${icon}</button>
         <button class="btn" data-pull="10">x10 · ${b.cost10} ${icon}</button>
@@ -630,9 +655,11 @@ function renderSettings() {
       <p class="hint">Зітре всю колекцію. Спершу зроби експорт.</p>
       <button class="btn danger wide" id="reset">Скинути прогрес</button>
     </section>
+    <button class="btn wide" id="news">Новини 📰</button>
     <p class="hint center">CharmieGifts · версія ${APP_VERSION}</p>`;
 
   $('#rename').onclick = askName;
+  $('#news').onclick = () => openNews();
   const area = $('#backup');
   $('#exp').onclick = () => {
     area.value = exportSave();
@@ -686,12 +713,19 @@ export function checkRewards() {
   if (!levels.length && !items.length) return;
   save();
   const last = levels.at(-1);
-  if (last) toast(`⬆️ Рівень ${last.level}! ${rewardText(levels.reduce((sum, { reward }) => {
-    for (const [k, v] of Object.entries(reward)) sum[k] = (sum[k] ?? 0) + v;
-    return sum;
-  }, {}))}`);
-  items.slice(0, 3).forEach((c) => toast(`🎭 Нова ${c.kind === 'avatar' ? 'аватарка' : 'рамка'}: ${c.title}`));
-  if (items.length > 3) toast(`🎭 І ще образів: ${items.length - 3}`);
+  if (last) {
+    unlock({ art: '⬆️', kicker: 'Новий рівень!', title: `Рівень ${last.level}`, note: rewardText(levels.reduce((sum, { reward }) => {
+      for (const [k, v] of Object.entries(reward)) sum[k] = (sum[k] ?? 0) + v;
+      return sum;
+    }, {})) });
+  }
+  items.slice(0, 3).forEach((c) => unlock({
+    art: c.kind === 'avatar' ? avatarHtml({ avatar: c, frame: findCosmetic('frame', 'plain'), size: 72 }) : avatarHtml({ frame: c, size: 72 }),
+    kicker: c.kind === 'avatar' ? 'Нова аватарка!' : 'Нова рамка!',
+    title: c.title,
+    note: 'Приміряй у профілі 🧡',
+  }));
+  if (items.length > 3) unlock({ art: '🎭', kicker: 'І це ще не все!', title: `Ще образів: ${items.length - 3}`, note: 'Усі чекають у профілі' });
   if (levels.some((l) => l.level % 10 === 0)) setTimeout(() => fire('levelUp'), 1500);
 }
 

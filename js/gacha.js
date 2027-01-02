@@ -7,7 +7,7 @@ import {
   ALL_IDS, rarityOf, hash,
 } from './data.js';
 import { grant, claimMilestones, entry } from './dex.js';
-import { ARTS, themeEvent, funTheme, mascotOfDay, isOpen } from './banners.js';
+import { ARTS, themeEvent, funTheme, mascotOfDay, isOpen, bannerInfo } from './banners.js';
 
 const byRarity = (ids, rarity) => ids.filter((id) => rarityOf(id) === rarity);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -29,12 +29,12 @@ function poolFor(bannerId) {
 }
 
 function rollRarity(bannerId) {
-  const { softStart, softStep, hard } = BANNERS[bannerId].pity;
-  const n = state.pity[bannerId] + 1;
+  const { pity: { softStart, softStep, hard }, pityKey = bannerId, legendary: base = RARITY_RATES.legendary } = bannerInfo(bannerId);
+  const n = state.pity[pityKey] + 1;
   if (n >= hard) return { rarity: 'legendary', pity: true };
 
   const boost = Math.max(0, n - softStart) * softStep;
-  const legendary = Math.min(100, RARITY_RATES.legendary + boost);
+  const legendary = Math.min(100, base + boost);
   if (Math.random() * 100 < legendary) return { rarity: 'legendary', pity: boost > 0 };
 
   const others = RARITY_ORDER.slice(0, -1);
@@ -65,7 +65,8 @@ function pullOne(bannerId, pool, forceRare) {
   if (forceRare && RARITY_ORDER.indexOf(rarity) < RARITY_ORDER.indexOf('rare')) rarity = 'rare';
   const id = pickId(bannerId, pool, rarity);
   const shiny = BANNERS[bannerId].shinyOnly || Math.random() < NATURAL_SHINY_CHANCE;
-  state.pity[bannerId] = rarityOf(id) === 'legendary' ? 0 : state.pity[bannerId] + 1;
+  const pityKey = bannerInfo(bannerId).pityKey ?? bannerId;
+  state.pity[pityKey] = rarityOf(id) === 'legendary' ? 0 : state.pity[pityKey] + 1;
   state.stats.pulls += 1;
   return { ...grant(id, shiny), pity: pity && rarityOf(id) === 'legendary' };
 }

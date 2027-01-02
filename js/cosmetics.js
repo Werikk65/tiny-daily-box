@@ -34,6 +34,7 @@ export const AVATARS = [
   ava('snorlax', 143, 'rare', 'Снорлакс', { need: { type: 'stat', key: 'petTaps', n: 1500 } }),
   ava('mimikyu', 778, 'rare', 'Мімік’ю', { shop: true }),
   ava('umbreon', 197, 'rare', 'Амбреон', { need: { type: 'stat', key: 'trickPlays', n: 30 } }),
+  ava('goomy', 704, 'rare', 'Ґумі', { need: { type: 'stat', key: 'petTaps', n: 500 } }),
   ava('sylveon', 700, 'epic', 'Сільвеон', { shop: true }),
   ava('gardevoir', 282, 'epic', 'Ґардевуар', { need: { type: 'stat', key: 'quizPerfect', n: 3 } }),
   ava('mewtwo', 150, 'legendary', 'М’юту', { need: { type: 'stat', key: 'guessWins', n: 20 } }),

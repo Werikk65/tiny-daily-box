@@ -308,7 +308,9 @@ button.trick:active { transform: scale(0.94) rotate(-3deg); }
 #toasts { position: fixed; z-index: 40; left: 50%; bottom: 90px; transform: translateX(-50%); width: min(380px, 92vw); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
 .toast { background: var(--ink); color: #fff; border-radius: 14px; padding: 10px 14px; font-size: 14px; text-align: center; animation: pop 0.25s; }
 
-#comic-layer { position: fixed; inset: 0; z-index: 50; pointer-events: none; display: flex; justify-content: center; align-items: flex-start; padding-top: 18vh; }
+#comic-layer { position: fixed; inset: 0; z-index: 50; pointer-events: none; display: flex; justify-content: center; align-items: flex-end; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+body:has(.unlock) #comic-layer { padding-bottom: 240px; }
+body:has(.unlock) #toasts { bottom: 240px; }
 .comic {
   position: relative; display: flex; align-items: center; gap: 10px; max-width: 88vw;
   background: #fff; border: 4px solid #1f1420; border-radius: 40% 45% 42% 48% / 55% 50% 55% 50%;
@@ -316,8 +318,8 @@ button.trick:active { transform: scale(0.94) rotate(-3deg); }
   animation: comic 2.6s forwards;
 }
 .comic::after { content: ""; position: absolute; bottom: -18px; left: 30%; width: 22px; height: 22px; background: #fff; border: solid #1f1420; border-width: 0 4px 4px 0; transform: skew(20deg) rotate(35deg); }
-.comic-emoji { font-size: 38px; }
-.comic-text { font-size: 24px; font-weight: 900; line-height: 1.15; }
+.comic-emoji { font-size: 46px; }
+.comic-text { font-size: 28px; font-weight: 900; line-height: 1.15; }
 .accent-i { color: var(--purple); font-size: 1.35em; text-shadow: 2px 2px 0 #e3d0ff; }
 
 /* ---------- анімації ---------- */
@@ -512,3 +514,21 @@ button.trick:active { transform: scale(0.94) rotate(-3deg); }
 .bidoof-prize { text-align: center; font-size: 22px; font-weight: 900; }
 .bidoof-prize img { width: min(140px, 18vh); }
 #bidoof .btn { max-width: 320px; flex: 0 0 auto; margin: 0; }
+
+/* ---------- великі сповіщення ---------- */
+.unlock { position: fixed; z-index: 45; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom)); translate: -50% 0; width: min(404px, 94vw); display: flex; align-items: center; gap: 14px; padding: 18px 16px; text-align: left; background: #fff; border: 4px solid #f0a61c; border-radius: 26px; box-shadow: 0 0 0 4px #fff, 0 0 28px 6px rgb(255 180 30 / 0.75), 0 14px 30px rgb(0 0 0 / 0.35); animation: unlockIn 0.55s cubic-bezier(0.2, 1.5, 0.4, 1), unlockGlow 1.2s 0.55s ease-in-out 3; }
+.unlock.out { opacity: 0; transform: translateY(40px); transition: 0.25s; }
+.unlock-art { flex: 0 0 76px; display: grid; place-items: center; font-size: 56px; }
+.unlock-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.unlock-text small { font-size: 14px; font-weight: 900; color: var(--accent2); text-transform: uppercase; }
+.unlock-text b { font-size: 22px; overflow-wrap: anywhere; }
+.unlock-text i { font-style: normal; font-size: 16px; font-weight: 800; color: var(--muted); }
+@keyframes unlockIn { from { transform: translateY(120%) scale(0.6); opacity: 0; } }
+@keyframes unlockGlow { 50% { border-color: #ff4f81; scale: 1.04; } }
+
+/* ---------- новини ---------- */
+.modal-box.cloud { background: #fff; border: 4px solid #1f1420; border-radius: 40px; box-shadow: 6px 8px 0 var(--accent2); }
+.news-entry { margin-top: 12px; padding: 12px 14px; border-radius: 18px; background: var(--bg); }
+.news-entry h3 { margin-bottom: 6px; color: var(--accent); }
+.news-entry ul { padding-left: 18px; font-size: 14px; line-height: 1.45; }
+.news-entry li + li { margin-top: 5px; }

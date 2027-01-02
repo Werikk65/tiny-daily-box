@@ -6,7 +6,7 @@ export const DATA_CACHE_KEY = 'charmiegifts.pokedata.v1';
 
 export const DEX_MAX = 1025;
 // Номер патча: видно у вкладці «Ще»
-export const APP_VERSION = '1.4.05';
+export const APP_VERSION = '1.4.06';
 
 export const CURRENCIES = {
   stars: { icon: '✨', name: 'Зірочки' },
@@ -89,6 +89,9 @@ export const BANNERS = {
     shinyOnly: true,
   },
 };
+
+// Теми, де легендарок лише дві: вони рідші, гарант далі й лічиться окремо
+export const SCARCE = { pityKey: 'scarce', legendary: 0.4, pity: { softStart: 95, softStep: 3, hard: 120 } };
 
 export const NATURAL_SHINY_CHANCE = 0.015; // випадковий Shiny у звичайних банерах
 export const GUARANTEE_RARE_IN_X10 = true; // у кожній x10 щонайменше одна Rare+
