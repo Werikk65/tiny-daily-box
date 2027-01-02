@@ -5,6 +5,8 @@ export const STORAGE_KEY = 'charmiegifts.save';
 export const DATA_CACHE_KEY = 'charmiegifts.pokedata.v1';
 
 export const DEX_MAX = 1025;
+// Номер патча: видно у вкладці «Ще»
+export const APP_VERSION = '1.3';
 
 export const CURRENCIES = {
   stars: { icon: '✨', name: 'Зірочки' },
@@ -138,15 +140,18 @@ export const SHOP = {
 // Колекційні арти на днях Чармандера та Піплапа
 export const ART_RARITY = { common: 50, uncommon: 27, rare: 15, epic: 6, legendary: 2 };
 
-// Нові ігри. У 2048 нагорода за велику плитку (номер сходинки) — раз на день
+// 2048: лут за очки (за день) і маленький бонус за велику еволюцію (номер сходинки)
 export const MERGE = {
+  lootStep: 600, lootPerDay: 25, loot: { stars: 30, dust: 6 },
   rewards: {
-    6: { stars: 60 }, 7: { stars: 100, dust: 20 }, 8: { stars: 150, dust: 40 },
-    9: { stars: 250, dust: 80, gems: 1 }, 10: { dust: 150, gems: 2 }, 11: { dust: 400, gems: 5 },
+    6: { stars: 30 }, 7: { stars: 50, dust: 10 }, 8: { stars: 80, dust: 20 },
+    9: { stars: 120, dust: 40, gems: 1 }, 10: { dust: 80, gems: 1 }, 11: { dust: 200, gems: 3 },
   },
 };
-export const SORT = { playsPerDay: 3, reward: { stars: 140, dust: 35 }, startColors: 4, maxColors: 8, levelsPerColor: 3 };
-export const MOSAIC = { playsPerDay: 3, reward: { stars: 140, dust: 35 } };
+// rewards — за 1, 2 і 3 зірки
+const PUZZLE_REWARDS = [{ stars: 100, dust: 20 }, { stars: 140, dust: 35 }, { stars: 200, dust: 55 }];
+export const YARN = { playsPerDay: 3, rewards: PUZZLE_REWARDS, perSpool: 5, buffer: 5 };
+export const MOSAIC = { playsPerDay: 3, rewards: PUZZLE_REWARDS, tray: 22 };
 
 export const TRICK_PLAYS = 5; // скільки разів на день можна відкрити картку
 
@@ -209,6 +214,7 @@ export const TRIGGERS = {
     evolve:     { text: 'Еволюція!', emoji: '🧬', chance: 0.7, force: true, perDay: 5, reward: { stars: [40, 70] }, when: 'Велика плитка в 2048' },
     tidy:       { text: 'Все по поличках!', emoji: '🧶', chance: 0.7, force: true, perDay: 5, reward: { dust: [20, 40] }, when: 'Зібрані клубочки' },
     restored:   { text: 'Краса відновлена!', emoji: '🖼️', chance: 0.7, force: true, perDay: 5, reward: { dust: [20, 40] }, when: 'Складена мозаїка' },
+    record:     { text: 'Новий рекорд!', emoji: '🥇', chance: 1, force: true, perDay: 3, reward: { stars: [50, 90] }, when: 'Побитий рекорд у 2048' },
     newArt:     { text: 'У рамочку!', emoji: '🎨', chance: 0.8, force: true, perDay: 8, reward: { stars: [40, 70] }, when: 'Новий арт Чармандера чи Піплапа' },
     shinyEgg:   { text: 'Яйце з сюрпризом!', emoji: '🌟', chance: 1, force: true, perDay: 1, reward: { gems: [2, 3] }, when: 'Shiny з яйця' },
     lastBeauty: { text: 'Наостанок красиво', emoji: '💅', chance: 0.65, force: true, perDay: 10, reward: { gems: [1, 1] }, when: 'Топова карта десятою в x10' },

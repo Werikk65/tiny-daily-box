@@ -48,6 +48,10 @@ export const AVATARS = [
   ava('leavanny', 542, 'epic', 'Леванні-швачка', { need: { type: 'stat', key: 'threadWins', n: 20 } }),
   ava('sunflora', 192, 'common', 'Санфлора', { need: { type: 'stat', key: 'mosaicWins', n: 1 } }),
   ava('smeargle', 235, 'epic', 'Смірґл-художник', { need: { type: 'stat', key: 'mosaicWins', n: 12 } }),
+  ava('ampharos', 181, 'common', 'Амфарос', { need: { type: 'stat', key: 'mergeHigh', n: 2000 } }),
+  ava('tyranitar', 248, 'epic', 'Тиранітар', { need: { type: 'stat', key: 'mergeHigh', n: 7000 } }),
+  ava('whimsicott', 547, 'rare', 'Вімзікот', { need: { type: 'stat', key: 'yarnPerfect', n: 5 } }),
+  ava('vivillon', 666, 'epic', 'Вівільйон', { need: { type: 'stat', key: 'mosaicPerfect', n: 5 } }),
   ava('arceus', 493, 'legendary', 'Арсеус', { need: { type: 'bought', n: 75 } }),
 ];
 
@@ -83,6 +87,12 @@ export const FRAMES = [
   frame('evolution', 'legendary', 'Повна еволюція', conic('#3dffc0', '#fff', '#a24be8', '#ffe066'), { need: { type: 'stat', key: 'mergeBest', n: 10 }, deco: '🧬', anim: 'spin' }),
   frame('gallery-char', 'legendary', 'Галерея Чармандера', conic('#ff3d00', '#fff1a8', '#ff7a1a', '#fff'), { need: { type: 'arts', id: 4, n: 8 }, deco: '🎨', anim: 'spin' }),
   frame('gallery-pip', 'legendary', 'Галерея Піплапа', conic('#1d4fa8', '#fff', '#3b8ef0', '#e8fbff'), { need: { type: 'arts', id: 393, n: 8 }, deco: '🐧', anim: 'spin' }),
+
+  frame('champion', 'legendary', 'Рекордсменка', conic('#ffe066', '#ff4f81', '#ffe066', '#3bb8ff'), { need: { type: 'stat', key: 'mergeHigh', n: 15000 }, deco: '🥇', anim: 'spin' }),
+  frame('weaver', 'legendary', 'Золоті рученьки', conic('#ff9ac1', '#ffe14d', '#9be8c9', '#c465e0'), { need: { type: 'stat', key: 'yarnWins', n: 20 }, deco: '🪡', anim: 'spin' }),
+  frame('buttons', 'legendary', 'Королева ґудзиків', conic('#35c7a5', '#fff', '#ff8fc0', '#ffd22e'), { need: { type: 'stat', key: 'mosaicWins', n: 20 }, deco: '👑', anim: 'spin' }),
+  frame('needle', 'epic', 'Сто тисяч стібків', conic('#c465e0', '#fff', '#35b8e8'), { need: { type: 'stat', key: 'yarnScore', n: 100000 }, deco: '🧵', anim: 'spin' }),
+  frame('palette', 'epic', 'Художниця', conic('#ff5a5a', '#ffe14d', '#55c26a', '#4a8ff0'), { need: { type: 'stat', key: 'mosaicScore', n: 30000 }, deco: '🎨', anim: 'pulse' }),
 
   // за колекцію
   frame('flame', 'epic', 'Вогник Чармандера', conic('#ff3d00', '#ffd23f', '#ff7a1a', '#ffab24'), { need: { type: 'copies', id: 4, n: 5 }, deco: '🔥', anim: 'spin' }),
@@ -120,6 +130,12 @@ export function needText(need) {
   const stat = {
     petTaps: `Погладь покемона дня ${need.n} разів`,
     mergeBest: `2048: збери плитку ${need.n} рівня`,
+    mergeHigh: `2048: набери ${need.n} очок за партію`,
+    yarnWins: `Пройди рівнів у Клубочках: ${need.n}`,
+    yarnPerfect: `Клубочки на ⭐⭐⭐: ${need.n} разів`,
+    yarnScore: `Набери ${need.n} очок у Клубочках`,
+    mosaicPerfect: `Мозаїка на ⭐⭐⭐: ${need.n} разів`,
+    mosaicScore: `Набери ${need.n} очок у Мозаїці`,
     catchGames: `Зіграй у Покемонопад ${need.n} разів`,
     catchBest: `Спіймай ${need.n} покемонів за один Покемонопад`,
     eggs: `Висиди ${need.n} яйця`,

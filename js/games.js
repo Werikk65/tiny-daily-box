@@ -84,7 +84,7 @@ function guessHtml() {
 
 function gameStatus() {
   const d = state.daily;
-  if (d.gameDate !== todayKey()) Object.assign(d, { gameDate: todayKey(), berryPlays: 0, memoryPlays: 0, quizPlays: 0, threadPlays: 0, mosaicPlays: 0, mergeTop: 0 });
+  if (d.gameDate !== todayKey()) Object.assign(d, { gameDate: todayKey(), berryPlays: 0, memoryPlays: 0, quizPlays: 0, threadPlays: 0, mosaicPlays: 0, mergeTop: 0, mergeScore: 0, mergeLoot: 0 });
   return d;
 }
 

@@ -51,11 +51,15 @@ const MASCOTS = [
   { key: 'pip', emoji: '🐧', title: 'День Піплапа', desc: 'Кожна крутка — колекційний арт Піплапа', mascot: 393, ids: [393] },
 ];
 
+// Разові винятки з розкладу: 'YYYY-MM-DD': ключ теми ('char', 'pip', 'cute'…)
+const SPECIAL = { '2027-01-02': 'char' };
+
 // Щотижня всі теми й обидва маскоти випадають по разу, у випадковому порядку
 export function eventOfDay(date = todayKey()) {
   const day = Math.floor(new Date(`${date}T12:00:00Z`).getTime() / 86400000);
   const week = Math.floor(day / 7);
   const all = [...THEMES, ...MASCOTS];
+  if (SPECIAL[date]) return all.find((e) => e.key === SPECIAL[date]);
   const order = [...all].sort((a, b) => hash(`${week}:${a.key}`) - hash(`${week}:${b.key}`));
   return order[day % all.length];
 }

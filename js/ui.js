@@ -1,7 +1,7 @@
 // Увесь рендер: вкладки, модалки, картки, тости, відкриття паків.
 import {
   BANNERS, CURRENCIES, RARITY_ORDER, RARITY_NAMES, CALENDAR, STREAK,
-  AUTO_SHINY_COPIES, DEX_MAX,
+  AUTO_SHINY_COPIES, DEX_MAX, APP_VERSION,
 } from './config.js';
 import { ALL_IDS } from './data.js';
 import { state, save, exportSave, importSave, resetSave, todayKey } from './state.js';
@@ -595,7 +595,8 @@ function renderSettings() {
       <h2>Почати спочатку</h2>
       <p class="hint">Зітре всю колекцію. Спершу зроби експорт.</p>
       <button class="btn danger wide" id="reset">Скинути прогрес</button>
-    </section>`;
+    </section>
+    <p class="hint center">CharmieGifts · версія ${APP_VERSION}</p>`;
 
   $('#rename').onclick = askName;
   const area = $('#backup');

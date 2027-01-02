@@ -14,7 +14,7 @@ export function createDefaultState() {
       streakCount: 0,
       trickDate: '', trickResult: null, trickRounds: 0,
       guessDate: '', guessTries: 0, guessReward: null,
-      gameDate: '', berryPlays: 0, memoryPlays: 0, quizPlays: 0, threadPlays: 0, mosaicPlays: 0, mergeTop: 0,
+      gameDate: '', berryPlays: 0, memoryPlays: 0, quizPlays: 0, threadPlays: 0, mosaicPlays: 0, mergeTop: 0, mergeScore: 0, mergeLoot: 0,
       eggDate: '', eggTaps: 0, eggId: 0, eggShiny: false,
     },
     promo: [],
@@ -31,6 +31,7 @@ export function createDefaultState() {
     shop: { date: '', rolls: 0, lots: [] },
     arts: [], // зібрані арти: '4:rb'
     merge: [], // поле 2048, щоб партія не губилась
+    mergeScore: 0,
     // історія покемонів дня: potd['YYYY-MM-DD'] = { id, wish }
     potd: {},
     seed: Math.floor(Math.random() * 2 ** 31), // порядок реакцій і побажань
@@ -85,7 +86,7 @@ function sanitize(raw) {
       ? Object.fromEntries(['stars', 'dust', 'gems'].map((k) => [k, num(d.guessReward[k], 0)])) : null,
     gameDate: str(d.gameDate), berryPlays: num(d.berryPlays, 0), memoryPlays: num(d.memoryPlays, 0),
     quizPlays: num(d.quizPlays, 0), threadPlays: num(d.threadPlays, 0), mosaicPlays: num(d.mosaicPlays, 0),
-    mergeTop: num(d.mergeTop, 0),
+    mergeTop: num(d.mergeTop, 0), mergeScore: num(d.mergeScore, 0), mergeLoot: num(d.mergeLoot, 0),
     eggDate: str(d.eggDate), eggTaps: num(d.eggTaps, 0), eggShiny: !!d.eggShiny,
     eggId: num(d.eggId, 0) <= DEX_MAX ? num(d.eggId, 0) : 0,
     calendarDate: str(d.calendarDate), calendarCount: num(d.calendarCount, 0),
@@ -109,6 +110,7 @@ function sanitize(raw) {
   // хто грав ще до появи рівнів, отримує досвід за вже зроблене
   out.arts = Array.isArray(src.arts) ? src.arts.map(str) : [];
   out.merge = Array.isArray(src.merge) && src.merge.length === 16 ? src.merge.map((v) => Math.min(11, num(v, 0))) : [];
+  out.mergeScore = num(src.mergeScore, 0);
   const found = Object.keys(out.dex).length;
   out.xp = num(src.xp, out.stats.pulls * XP.pull + found * XP.newPokemon + out.daily.calendarCount * XP.calendar);
   out.level = Math.min(LEVEL.cap, Math.max(1, num(src.level, 1)));

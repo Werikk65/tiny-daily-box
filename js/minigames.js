@@ -1,23 +1,25 @@
-// Три залипальні гри: 2048 з покемонами, клубочки ниток і мозаїка з ґудзиків.
-import { MERGE, SORT, MOSAIC, XP } from './config.js';
-import { state, save, addReward, addXp, bump, todayKey } from './state.js';
-import { nameOf, spriteUrl } from './data.js';
+// Залипальні ігри: 2048 з покемонами, клубочки та мозаїка.
+import { MERGE, YARN, MOSAIC, XP } from './config.js';
+import { state, save, addReward, addXp, todayKey } from './state.js';
+import { nameOf, spriteUrl, artUrl } from './data.js';
 import { fire } from './triggers.js';
+import { playYarn } from './yarn.js';
+import { playMosaic } from './mosaic.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const randomInt = (n) => Math.floor(Math.random() * n);
-const shuffle = (list) => list.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 
 let ui; // помічники з games.js
 
-// Нагорода за пройдений рівень: перші кілька на день, далі граємо для душі
-function winReward(playsKey, config) {
+// Нагорода за пройдений рівень: перші кілька на день, більше зірок — щедріше
+function winReward(playsKey, stars) {
+  const config = playsKey === 'threadPlays' ? YARN : MOSAIC;
   if (ui.playsLeft(playsKey, config) <= 0) return null;
   ui.gameStatus()[playsKey] += 1;
-  addReward(config.reward);
+  const reward = config.rewards[stars - 1];
+  addReward(reward);
   addXp(XP.puzzle);
-  return config.reward;
+  return reward;
 }
 
 // ---------- 2048 з покемонами ----------
@@ -62,21 +64,70 @@ function newBoard() {
   return cells;
 }
 
+// За кожні MERGE.lootStep очок за день падає лут: грай довше — отримуй більше
+function claimLoot() {
+  const d = ui.gameStatus();
+  let steps = 0;
+  while (d.mergeLoot < MERGE.lootPerDay && d.mergeScore >= (d.mergeLoot + 1) * MERGE.lootStep) {
+    d.mergeLoot += 1;
+    steps += 1;
+  }
+  if (!steps) return;
+  const reward = Object.fromEntries(Object.entries(MERGE.loot).map(([k, v]) => [k, v * steps]));
+  addReward(reward);
+  ui.toast(`Лут за очки: ${ui.rewardText(reward)}`);
+}
+
 function playMerge() {
-  const root = ui.openGame(`<div class="game-head"><span>Злиття 2048</span><span id="g-top"></span></div>
-    <div class="merge-ladder">${LADDER.map((id, i) => `<span><img src="${spriteUrl(id)}" alt="">${i + 1}</span>`).join('')}</div>
+  const root = ui.openGame(`<div class="game-head"><span>Злиття 2048</span></div>
+    <div class="merge-score">
+      <div><small>Рахунок</small><b id="g-score"></b></div>
+      <div><small>Рекорд</small><b id="g-high"></b></div>
+    </div>
+    <div class="merge-loot"><div class="meter"><i id="g-loot"></i></div><small id="g-loot-text"></small></div>
+    <div class="merge-stage">
+      <i class="spark s1">✦</i><i class="spark s2">✧</i><i class="spark s3">✦</i><i class="spark s4">✧</i>
+      <img id="g-hero" alt=""><span id="g-pop"></span><b id="g-top"></b>
+    </div>
     <div class="merge-board"></div>
-    <p class="hint center">Свайпай: два однакові зливаються в наступного</p>
     <button class="btn ghost wide" data-new>Почати заново</button>`);
   const board = $('.merge-board', root);
+  const hero = $('#g-hero', root);
   let cells = state.merge.length === SIZE * SIZE ? [...state.merge] : newBoard();
+  let score = state.merge.length === SIZE * SIZE ? state.mergeScore : 0;
   let merged = [];
+  let heroLevel = 0;
 
   const draw = () => {
     board.innerHTML = cells.map((v, i) => `<div class="tile v${v}${merged.some((m) => m.index === i) ? ' pop' : ''}">
       ${v ? `<img src="${spriteUrl(LADDER[v - 1])}" alt="${nameOf(LADDER[v - 1])}" draggable="false"><small>${v}</small>` : ''}</div>`).join('');
     const top = Math.max(...cells);
-    $('#g-top', root).textContent = top ? nameOf(LADDER[top - 1]) : '';
+    if (top !== heroLevel) {
+      // на сцені танцює найстарший покемон на полі
+      heroLevel = top;
+      hero.src = artUrl(LADDER[top - 1]);
+      $('#g-top', root).textContent = nameOf(LADDER[top - 1]);
+      hero.animate([{ transform: 'scale(0.2) rotate(-40deg)', opacity: 0 }, { transform: 'scale(1.2)', opacity: 1, offset: 0.7 }, { transform: 'none' }], 500);
+    }
+    const d = ui.gameStatus();
+    $('#g-score', root).textContent = score;
+    $('#g-high', root).textContent = state.stats.mergeHigh ?? 0;
+    const maxed = d.mergeLoot >= MERGE.lootPerDay;
+    $('#g-loot', root).style.width = `${maxed ? 100 : ((d.mergeScore % MERGE.lootStep) / MERGE.lootStep) * 100}%`;
+    $('#g-loot-text', root).textContent = maxed ? 'Увесь лут за сьогодні зібрано 🧡'
+      : `До луту ${ui.rewardText(MERGE.loot)}: ${(d.mergeLoot + 1) * MERGE.lootStep - d.mergeScore} очок`;
+  };
+
+  const cheer = (gain, level) => {
+    const pop = $('#g-pop', root);
+    pop.textContent = `+${gain}`;
+    pop.animate([{ transform: 'translateY(20px)', opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: 'translateY(-50px)', opacity: 0 }], 800);
+    const moves = [
+      [{ transform: 'translateY(0)' }, { transform: 'translateY(-26px) rotate(-8deg)' }, { transform: 'translateY(0)' }],
+      [{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }],
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.2, 0.8)' }, { transform: 'scale(0.9, 1.15)' }, { transform: 'scale(1)' }],
+    ];
+    hero.animate(moves[level >= 7 ? 1 : randomInt(moves.length)], 450);
   };
 
   const move = (dir) => {
@@ -87,9 +138,11 @@ function playMerge() {
     merged = res.merged;
     addTile(cells);
     const d = ui.gameStatus();
+    let gain = 0;
     for (const { level } of res.merged) {
+      gain += 2 ** level;
       if (level > (state.stats.mergeBest ?? 0)) state.stats.mergeBest = level;
-      // нагорода за кожну велику плитку — раз на день
+      // бонус за велику еволюцію — раз на день
       if (MERGE.rewards[level] && level > d.mergeTop) {
         d.mergeTop = level;
         addReward(MERGE.rewards[level]);
@@ -98,11 +151,24 @@ function playMerge() {
         fire('evolve');
       }
     }
+    if (gain) {
+      score += gain;
+      d.mergeScore += gain;
+      const record = state.stats.mergeHigh ?? 0;
+      if (score > record) {
+        state.stats.mergeHigh = score;
+        if (record >= 1000 && score - gain <= record) fire('record');
+      }
+      claimLoot();
+      cheer(gain, Math.max(...res.merged.map((m) => m.level)));
+    }
     state.merge = [...cells];
+    state.mergeScore = score;
     draw();
     if (stuck(cells)) {
       state.merge = [];
-      ui.showResult(root, 'Ходів більше немає', null, `Найбільший: ${nameOf(LADDER[Math.max(...cells) - 1])}. Спробуй ще 🧡`);
+      state.mergeScore = 0;
+      ui.showResult(root, `Очок: ${score}`, null, `Ходів більше немає. Рекорд: ${state.stats.mergeHigh ?? 0} 🧡`);
     }
     save();
   };
@@ -127,8 +193,10 @@ function playMerge() {
 
   $('[data-new]', root).onclick = () => {
     cells = newBoard();
+    score = 0;
     merged = [];
     state.merge = [...cells];
+    state.mergeScore = 0;
     save();
     $('.game-result', root)?.remove();
     draw();
@@ -137,260 +205,16 @@ function playMerge() {
   draw();
 }
 
-// ---------- клубочки: сортування ниток ----------
-
-const THREADS = ['#ff5f6d', '#ffb02e', '#ffe14d', '#52c66b', '#35b8e8', '#6a6cf0', '#c465e0', '#ff9ac1'];
-const HEIGHT = 4;
-
-const topRun = (tube) => {
-  let n = 0;
-  while (n < tube.length && tube[tube.length - 1 - n] === tube[tube.length - 1]) n += 1;
-  return n;
-};
-const canPour = (from, to) => from !== to && from.length > 0 && to.length < HEIGHT
-  && (!to.length || to[to.length - 1] === from[from.length - 1]);
-const pour = (from, to) => {
-  let n = Math.min(topRun(from), HEIGHT - to.length);
-  while (n--) to.push(from.pop());
-};
-const sorted = (tubes) => tubes.every((t) => !t.length || (t.length === HEIGHT && topRun(t) === HEIGHT));
-
-// Перевіряємо, що розклад узагалі можна розв’язати
-function solvable(start) {
-  const seen = new Set();
-  let budget = 15000;
-  const search = (tubes) => {
-    if (sorted(tubes)) return true;
-    const key = tubes.map((t) => t.join('')).sort().join('|');
-    if (seen.has(key) || budget-- <= 0) return false;
-    seen.add(key);
-    for (const [i, from] of tubes.entries()) {
-      for (const [j, to] of tubes.entries()) {
-        if (!canPour(from, to) || (!to.length && topRun(from) === from.length)) continue;
-        const copy = tubes.map((t) => [...t]);
-        pour(copy[i], copy[j]);
-        if (search(copy)) return true;
-      }
-    }
-    return false;
-  };
-  return search(start);
-}
-
-function dealThreads(colors) {
-  for (;;) {
-    const pile = shuffle(Array.from({ length: colors * HEIGHT }, (_, i) => i % colors));
-    const tubes = Array.from({ length: colors }, (_, i) => pile.slice(i * HEIGHT, (i + 1) * HEIGHT));
-    tubes.push([], []);
-    if (solvable(tubes)) return tubes;
-  }
-}
-
-function playThreads() {
-  const level = (state.stats.threadWins ?? 0) + 1;
-  const colors = Math.min(SORT.maxColors, SORT.startColors + Math.floor((level - 1) / SORT.levelsPerColor));
-  const root = ui.openGame(`<div class="game-head"><span>Клубочки</span><span>Рівень ${level}</span></div>
-    <div class="spools"></div>
-    <p class="hint center">Тицьни клубочок, потім куди перемотати. Збери кожен колір окремо</p>
-    <div class="row"><button class="btn ghost" data-undo>↩️ Назад</button><button class="btn ghost" data-again>Спочатку</button></div>`);
-  const first = dealThreads(colors);
-  let tubes = first.map((t) => [...t]);
-  let history = [];
-  let picked = null;
-  let done = false;
-
-  const draw = (fresh) => {
-    $('.spools', root).innerHTML = tubes.map((t, i) => `<button class="spool${picked === i ? ' up' : ''}" data-i="${i}">
-      ${t.map((c, k) => `<i style="--c:${THREADS[c]}" class="${fresh === i && k >= t.length - topRun(t) ? 'wind' : ''}"></i>`).join('')}
-    </button>`).join('');
-    $$('.spool', root).forEach((el) => { el.onclick = () => tap(Number(el.dataset.i)); });
-  };
-
-  const tap = (i) => {
-    if (done) return;
-    if (picked === null) {
-      if (tubes[i].length) picked = i;
-      draw();
-      return;
-    }
-    const from = picked;
-    picked = null;
-    if (!canPour(tubes[from], tubes[i])) {
-      if (i !== from && tubes[i].length) picked = i;
-      draw();
-      return;
-    }
-    history.push(tubes.map((t) => [...t]));
-    pour(tubes[from], tubes[i]);
-    draw(i);
-    if (!sorted(tubes)) return;
-    done = true;
-    bump('threadWins');
-    const reward = winReward('threadPlays', SORT);
-    save();
-    fire('tidy');
-    setTimeout(() => {
-      if (!root.isConnected || root.hidden) return;
-      ui.showResult(root, `Рівень ${level} зібрано!`, reward,
-        reward ? `Нагородних спроб сьогодні: ${ui.playsLeft('threadPlays', SORT)}` : 'Це була гра для душі 🧡');
-    }, 500);
-  };
-
-  $('[data-undo]', root).onclick = () => {
-    if (done || !history.length) return;
-    tubes = history.pop();
-    picked = null;
-    draw();
-  };
-  $('[data-again]', root).onclick = () => {
-    if (done) return;
-    tubes = first.map((t) => [...t]);
-    history = [];
-    picked = null;
-    draw();
-  };
-  $('.game-x', root).onclick = ui.closeGame;
-  draw();
-}
-
-// ---------- мозаїка з ґудзиків ----------
-
-// Кожна літера — колір із palette
-const PICTURES = [
-  { name: 'Соняшник', palette: { s: '#8fd3ff', y: '#ffd22e', b: '#7a4a21', g: '#3f9e4a', e: '#a8743f' },
-    rows: ['sssssssssss', 'sssyyyyysss', 'ssyybbbyyss', 'syybbbbbyys', 'syybbbbbyys', 'ssyybbbyyss', 'sssyyyyysss',
-      'sssssgsssss', 'sggssgssggs', 'ssgggggggss', 'sssssgsssss', 'eeeeeeeeeee', 'eeeeeeeeeee'] },
-  { name: 'Серденько', palette: { w: '#ffe9f1', r: '#ff4f6d', p: '#ff9ac1', v: '#a564e8' },
-    rows: ['wwwwwwwwwww', 'wrrrwwwrrrw', 'rrpprwrrrrr', 'rppprrrrrrr', 'rprrrrrrrrr', 'rrrrrrrrrrr', 'wrrrrrrrrrw',
-      'wwrrrrrrrww', 'wwwrrrrrwww', 'wwwwrrrwwww', 'wwwwwrwwwww', 'vvvvvvvvvvv'] },
-  { name: 'Покебол', palette: { s: '#b9e6ff', r: '#ef4444', k: '#2d2433', w: '#fdfdfd' },
-    rows: ['sssssssssss', 'sssrrrrrsss', 'ssrrrrrrrss', 'srrrrrrrrrs', 'srrrkkkrrrs', 'kkkkwwwkkkk', 'swwwkkkwwws',
-      'swwwwwwwwws', 'sswwwwwwwss', 'ssswwwwwsss', 'sssssssssss'] },
-  { name: 'Полуничка', palette: { w: '#fff3da', g: '#3faa55', r: '#f0435a', y: '#ffe066' },
-    rows: ['wwwwwgwwwww', 'wwggwgwggww', 'wwwgggggwww', 'wrrrgggrrrw', 'rrryrrrrrrr', 'rrrrrrryrrr', 'rryrrrrrrrr',
-      'wrrrryrrrrw', 'wwrrrrrryww', 'wwwrryrrwww', 'wwwwrrrwwww', 'wwwwwwwwwww'] },
-  { name: 'Піплап', palette: { s: '#d8f3ff', b: '#3b82f6', d: '#1d4fa8', w: '#ffffff', y: '#ffb02e', k: '#231a33' },
-    rows: ['sssssssssss', 'sssdddddsss', 'ssdddddddss', 'sddwwdwwdds', 'sddwkdkwdds', 'sddwwywwdds', 'sssdyyydsss',
-      'ssbbbwbbbss', 'sbbbwwwbbbs', 'sbsbwwwbsbs', 'sssbbbbbsss', 'sssyysyysss'] },
-];
-
-function dealMosaic(picture) {
-  const target = picture.rows.join('').split('');
-  // міняємо місцями цілі кольорові ділянки: стебло стає жовтим, земля зеленою
-  const order = target.map((c, i) => i).sort((a, b) => target[a].localeCompare(target[b]) || a - b);
-  const shift = Math.floor(order.length * (0.3 + Math.random() * 0.3));
-  const now = Array(target.length);
-  order.forEach((cell, k) => { now[cell] = target[order[(k + shift) % order.length]]; });
-  return { target, now };
-}
-
-function playMosaic() {
-  const wins = state.stats.mosaicWins ?? 0;
-  const picture = PICTURES[wins % PICTURES.length];
-  const width = picture.rows[0].length;
-  const { target, now } = dealMosaic(picture);
-  const root = ui.openGame(`<div class="game-head"><span>${picture.name}</span><span id="k-left"></span></div>
-    <div class="mosaic" style="--w:${width}">${target.map((c, i) => `<button class="spot" data-i="${i}" style="--t:${picture.palette[c]}"><i></i></button>`).join('')}</div>
-    <p class="hint center">Тицьни чужі ґудзики, а потім місце їхнього кольору</p>`);
-  const spots = $$('.spot', root);
-  let picked = [];
-  let busy = false;
-
-  const wrong = (i) => now[i] !== target[i];
-  // зв’язана ділянка клітинок від start, що задовольняють умову
-  const region = (start, ok) => {
-    const seen = new Set([start]);
-    const queue = [start];
-    for (const i of queue) {
-      const x = i % width;
-      for (const j of [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, i - width, i + width]) {
-        if (j >= 0 && j < target.length && !seen.has(j) && ok(j)) {
-          seen.add(j);
-          queue.push(j);
-        }
-      }
-    }
-    return queue;
-  };
-
-  const draw = () => {
-    spots.forEach((el, i) => {
-      el.firstElementChild.style.background = picture.palette[now[i]];
-      el.classList.toggle('ok', !wrong(i));
-      el.classList.toggle('up', picked.includes(i));
-    });
-    $('#k-left', root).textContent = `Лишилось: ${now.filter((c, i) => c !== target[i]).length}`;
-  };
-
-  // ґудзики перелітають по черзі — оте саме «бжжж»
-  const fly = (moves) => {
-    const boxes = spots.map((s) => s.getBoundingClientRect());
-    moves.forEach(([from, to], k) => {
-      spots[to].firstElementChild.animate([
-        { transform: `translate(${boxes[from].left - boxes[to].left}px, ${boxes[from].top - boxes[to].top}px)`, zIndex: 3 },
-        { transform: 'translate(0, -8px) scale(1.25)', zIndex: 3, offset: 0.8 },
-        { transform: 'none', zIndex: 3 },
-      ], { duration: 420, delay: k * 35, easing: 'ease-in-out', fill: 'backwards' });
-    });
-    return 420 + moves.length * 35;
-  };
-
-  const tap = (i) => {
-    if (busy) return;
-    const color = picked.length ? now[picked[0]] : null;
-    // тицьнули в місце, де обраний колір має бути
-    if (color && wrong(i) && target[i] === color) {
-      const need = (j) => wrong(j) && target[j] === color;
-      const near = region(i, need);
-      const rest = target.map((c, j) => j).filter((j) => need(j) && !near.includes(j));
-      const dest = [...near, ...rest].slice(0, picked.length);
-      const from = picked.slice(0, dest.length);
-      const moves = [];
-      dest.forEach((to, k) => {
-        [now[from[k]], now[to]] = [now[to], now[from[k]]];
-        moves.push([from[k], to], [to, from[k]]);
-      });
-      picked = [];
-      draw();
-      busy = true;
-      setTimeout(() => { busy = false; finish(); }, fly(moves));
-      return;
-    }
-    picked = wrong(i) && !picked.includes(i) ? region(i, (j) => wrong(j) && now[j] === now[i]) : [];
-    draw();
-  };
-
-  const finish = () => {
-    if (!root.isConnected || root.hidden || now.some((c, i) => c !== target[i])) return;
-    busy = true;
-    bump('mosaicWins');
-    const reward = winReward('mosaicPlays', MOSAIC);
-    save();
-    $('.mosaic', root).classList.add('done');
-    fire('restored');
-    setTimeout(() => {
-      if (!root.isConnected || root.hidden) return;
-      ui.showResult(root, `«${picture.name}» відновлено!`, reward,
-        reward ? `Нагородних спроб сьогодні: ${ui.playsLeft('mosaicPlays', MOSAIC)}` : 'Це була гра для душі 🧡');
-    }, 1600);
-  };
-
-  spots.forEach((el) => { el.onclick = () => tap(Number(el.dataset.i)); });
-  $('.game-x', root).onclick = ui.closeGame;
-  draw();
-}
-
 export function renderMinigames(view, helpers) {
   ui = helpers;
-  const left = (key, config) => ui.playsLeft(key, config);
   const panel = (title, text, id) => `<section class="panel center">
     <h2>${title}</h2><p class="hint">${text}</p><button class="btn wide" id="${id}">Грати</button></section>`;
   view.insertAdjacentHTML('afterbegin', [
-    panel('Злиття 2048 🧬', 'Зливай однакових покемонів: від Пічу до Чарізарда і далі. Великі еволюції дають нагороду раз на день', 'merge'),
-    panel('Клубочки 🧶', `Розсортуй нитки за кольорами. Рівень ${(state.stats.threadWins ?? 0) + 1}. Нагородних спроб: ${left('threadPlays', SORT)}`, 'threads'),
-    panel('Мозаїка з ґудзиків 🌻', `Поверни кольори на місце. Нагородних спроб: ${left('mosaicPlays', MOSAIC)}`, 'mosaic'),
+    panel('Злиття 2048 🧬', `Зливай однакових покемонів. Чим більше очок, тим більше луту. Рекорд: ${state.stats.mergeHigh ?? 0}`, 'merge'),
+    panel('Клубочки 🧶', `Розмотай покемона на котушки. Рівень ${(state.stats.yarnWins ?? 0) + 1}. Нагородних спроб: ${ui.playsLeft('threadPlays', YARN)}`, 'threads'),
+    panel('Мозаїка з ґудзиків 🌻', `Поверни кольори на місце. Картина ${(state.stats.mosaicWins ?? 0) + 1}. Нагородних спроб: ${ui.playsLeft('mosaicPlays', MOSAIC)}`, 'mosaic'),
   ].join(''));
   $('#merge', view).onclick = playMerge;
-  $('#threads', view).onclick = playThreads;
-  $('#mosaic', view).onclick = playMosaic;
+  $('#threads', view).onclick = () => playYarn(ui, winReward);
+  $('#mosaic', view).onclick = () => playMosaic(ui, winReward);
 }
