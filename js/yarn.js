@@ -94,9 +94,37 @@ function quantize(cells, k) {
     const gray = lum([r, g, b]);
     return [r, g, b].map((v) => Math.round(Math.min(255, Math.max(0, gray + (v - gray) * 1.25))));
   });
-  // світло й тінь кожної клітинки відносно свого кольору: так в’язка лишається об’ємною
-  const shade = cells.map((p, i) => (p ? Math.min(1.16, Math.max(0.74, (lum(p) + 20) / (lum(centers[color[i]]) + 20))) : 1));
-  return { color, shade, rgb: vivid, palette: vivid.map((c) => `rgb(${c.join(',')})`), kept };
+  // ледь помітна фактура; об’єм тепер дають самі відтінки, тож тут розкид маленький, щоб їх не сплутати
+  const shade = cells.map((p, i) => (p ? Math.min(1.06, Math.max(0.94, (lum(p) + 20) / (lum(centers[color[i]]) + 20))) : 1));
+  return { color, shade, rgb: vivid, kept };
+}
+
+const mix = (rgb, to, k) => rgb.map((v) => Math.round(v + (to - v) * k));
+
+// Найбільші кольори ділимо на світлий і темний відтінок: саме тут і починається виклик
+function addShades({ w, h, cells }, paint, splits) {
+  const { color, rgb, kept } = paint;
+  const bySize = kept.map((c) => ({ c, list: color.flatMap((v, i) => (v === c ? [i] : [])) }))
+    .sort((a, b) => b.list.length - a.list.length);
+  let done = 0;
+  for (const { c, list } of bySize) {
+    if (done >= splits || list.length < YARN.perSpool * 6) continue;
+    const base = rgb[c];
+    const L = lum(base);
+    const dark = mix(base, 0, L > 190 ? 0.22 : L < 75 ? 0.2 : 0.24);
+    const light = mix(base, 255, L > 190 ? 0.15 : L < 75 ? 0.36 : 0.32);
+    if ([dark, light].some((shadeRgb) => kept.some((j) => j !== c && dist(shadeRgb, rgb[j]) < YARN.minShade))) continue;
+    // згори трохи світліше: навіть на однотонній плямі межа відтінків виглядає як світло
+    const key = (i) => lum(cells[i]) - (Math.floor(i / w) / h) * 30;
+    const sorted = [...list].sort((a, b) => key(a) - key(b));
+    const added = rgb.push(light) - 1;
+    rgb[c] = dark;
+    sorted.slice(Math.floor(sorted.length / 2)).forEach((i) => { color[i] = added; });
+    kept.push(added);
+    done += 1;
+  }
+  paint.palette = rgb.map((v) => `rgb(${v.join(',')})`);
+  return paint;
 }
 
 // Ділимо кожен колір на нитки: по per ниток на котушку, сусідні клітинки разом
@@ -142,11 +170,12 @@ export async function playYarn(ui, winReward) {
   const id = MODELS[step];
   const root = ui.openGame(`<div class="game-head"><span>Рівень ${level}</span><span id="y-score">0</span></div>
     <div class="yarn-shelf"></div>
-    <div class="yarn-spools"></div>
+    <div class="yarn-spools"><div></div><div></div><div></div><div></div></div>
     <div class="yarn-buffer"></div>
     <span class="yarn-count"></span>
     <div class="yarn-stage"><p class="hint">Чармі в’яже ${nameOf(id)}… 🧶</p></div>
-    <p class="hint center">Тицяй по кольору котушки. Тицьк по котушці підсвітить, де він</p>`);
+    <p class="hint center">Тицяй по кольору котушки. Тицьк по котушці підсвітить, де він. Відтінки різні!</p>
+    <button class="btn ghost" data-new>Почати заново</button>`);
   root.classList.add('yarn');
   $('.game-x', root).onclick = ui.closeGame;
   const stage = $('.yarn-stage', root);
@@ -157,7 +186,7 @@ export async function playYarn(ui, winReward) {
   try {
     const img = await loadImage(homeUrl(id));
     grid = toGrid(img, Math.round(34 + step * 0.7));
-    paint = quantize(grid.cells, Math.min(10, 6 + Math.floor(step / 3)));
+    paint = addShades(grid, quantize(grid.cells, Math.min(10, 6 + Math.floor(step / 3))), Math.min(5, 3 + Math.floor(step / 4)));
     yarn = spin(grid, paint, 9 + Math.round(step * 0.6));
   } catch (err) {
     console.warn('Клубочки: картинка не завантажилась', err);
@@ -168,13 +197,27 @@ export async function playYarn(ui, winReward) {
 
   const { threads, owner, queue } = yarn;
   const spoolsTotal = queue.length;
-  const spools = Array.from({ length: 4 }, () => null);
-  const buffer = [];
-  const shelf = [];
-  let score = 0;
+  // незавершений рівень продовжуємо з того самого місця
+  const sig = `${level}:${grid.w}x${grid.h}:${threads.length}:${paint.rgb.length}`;
+  const old = state.saves.yarn?.sig === sig ? state.saves.yarn : null;
+  const ints = (v) => (Array.isArray(v) ? v.filter((n) => Number.isInteger(n) && n >= 0) : []);
+  const colorOk = (c) => paint.kept.includes(c);
+  const spools = Array.from({ length: 4 }, (_, k) => {
+    const s = old?.spools?.[k];
+    return s && colorOk(s.color) && s.count >= 0 && s.count < YARN.perSpool
+      ? { color: s.color, count: Math.floor(s.count), shown: Math.floor(s.count), closing: false } : null;
+  });
+  const buffer = ints(old?.buffer).filter(colorOk).slice(0, YARN.buffer);
+  const shelf = ints(old?.shelf).filter(colorOk);
+  if (old) {
+    ints(old.gone).forEach((t) => { if (threads[t]) threads[t].gone = true; });
+    queue.splice(0, queue.length, ...ints(old.queue).filter(colorOk));
+  }
+  let score = ints([old?.score])[0] ?? 0;
+  let slips = ints([old?.slips])[0] ?? 0;
+  let onShelf = shelf.length; // скільки моточків уже долетіло до полиці
   let combo = 0;
   let lastAt = 0;
-  let slips = 0;
   let done = false;
 
   stage.innerHTML = '<canvas class="yarn-canvas"></canvas>';
@@ -242,66 +285,125 @@ export async function playYarn(ui, winReward) {
     setTimeout(() => { if (canvas.isConnected) cells.forEach((i) => stitch(i)); }, 900);
   };
 
+  const persist = () => {
+    if (done) return;
+    state.saves.yarn = {
+      sig,
+      gone: threads.flatMap((t, i) => (t.gone ? [i] : [])),
+      queue: [...queue],
+      spools: spools.map((s) => (s && s.count < YARN.perSpool ? { color: s.color, count: s.count } : null)),
+      buffer: [...buffer], shelf: [...shelf], score, slips,
+    };
+    save();
+  };
+
+  const spoolEl = (k) => $('.yarn-spools', root).children[k];
+  const drawn = [];
+  const drawSpool = (k) => {
+    const s = spools[k];
+    const key = s ? `${s.color}:${s.shown}:${s.closing}` : '-';
+    if (drawn[k] === key) return;
+    drawn[k] = key;
+    spoolEl(k).innerHTML = s
+      ? `<button class="bobbin${s.closing ? ' full' : ''}" style="--c:${paint.palette[s.color]}">
+          ${Array.from({ length: YARN.perSpool }, (_, i) => `<i class="peg${i < s.shown ? ' on' : ''}${i === s.shown - 1 ? ' new' : ''}" style="--n:${i}"></i>`).join('')}
+          ${s.closing ? '<b class="bobbin-check">✓</b>' + Array.from({ length: 8 }, (_, i) => `<em style="--a:${i * 45}deg"></em>`).join('') : ''}</button>`
+      : '<div class="bobbin empty"></div>';
+    if (s) spoolEl(k).firstElementChild.onclick = () => highlight(s.color);
+  };
+
+  let shelfDrawn = -1;
   const draw = () => {
     $('#y-score', root).textContent = `⭐ ${score}`;
-    $('.yarn-shelf', root).innerHTML = `<span>Полиця ${shelf.length}/${spoolsTotal}</span>
-      ${shelf.map((c) => `<i style="--c:${paint.palette[c]}"></i>`).join('')}`;
+    if (shelfDrawn !== onShelf) {
+      const popLast = shelfDrawn >= 0;
+      shelfDrawn = onShelf;
+      $('.yarn-shelf', root).innerHTML = `<span>Полиця ${onShelf}/${spoolsTotal}</span>
+        ${shelf.slice(0, onShelf).map((c, i) => `<i class="${popLast && i === onShelf - 1 ? 'new' : ''}" style="--c:${paint.palette[c]}">✓</i>`).join('')}`;
+    }
     $('.yarn-count', root).textContent = `🧶 ${threads.filter((t) => t.gone).length}/${threads.length}`;
     $('.yarn-buffer', root).innerHTML = Array.from({ length: YARN.buffer }, (_, i) =>
       `<i class="peg${i < buffer.length ? ' on' : ''}"${i < buffer.length ? ` style="--c:${paint.palette[buffer[i]]}"` : ''}></i>`).join('');
-    $('.yarn-spools', root).innerHTML = spools.map((s) => (s
-      ? `<button class="bobbin" data-color="${s.color}" style="--c:${paint.palette[s.color]}">
-          ${Array.from({ length: YARN.perSpool }, (_, i) => `<i class="peg${i < s.count ? ' on' : ''}" style="--n:${i}"></i>`).join('')}</button>`
-      : '<div class="bobbin empty"></div>')).join('');
-    $$('.bobbin[data-color]', root).forEach((el) => { el.onclick = () => highlight(Number(el.dataset.color)); });
+    spools.forEach((_, k) => drawSpool(k));
+  };
+
+  // моточок повний: ще одна нитка в логіці — очки й полиця; анімація йде окремо
+  const count = (s) => {
+    s.count += 1;
+    if (s.count === YARN.perSpool) {
+      score += 250;
+      shelf.push(s.color);
+    }
+  };
+
+  // нитка долетіла: намотуємо, і лише потім повний моточок святкує та їде на полицю
+  const land = (k, s) => {
+    if (!stage.isConnected || spools[k] !== s) return;
+    s.shown += 1;
+    if (s.shown >= YARN.perSpool) s.closing = true;
+    draw();
+    if (!s.closing) return;
+    setTimeout(() => {
+      if (!stage.isConnected) return;
+      const el = spoolEl(k).firstElementChild;
+      const from = el.getBoundingClientRect();
+      const to = $('.yarn-shelf', root).getBoundingClientRect();
+      el.animate([
+        { transform: 'none' },
+        { transform: `translate(${to.left + to.width / 2 - from.left - from.width / 2}px, ${to.top - from.top - from.height / 4}px) scale(0.25)`, opacity: 0.4 },
+      ], { duration: 420, easing: 'ease-in', fill: 'forwards' });
+      setTimeout(() => {
+        if (!stage.isConnected) return;
+        spools[k] = null;
+        onShelf += 1;
+        refill();
+        draw();
+        persist();
+        finish();
+      }, 430);
+    }, 750);
   };
 
   // нова котушка одразу забирає свій колір із кишеньки
   const refill = () => {
-    spools.forEach((s, k) => {
-      if (s) return;
-      if (!queue.length) return;
-      const color = queue.shift();
-      spools[k] = { color, count: 0 };
-      for (let b = buffer.length - 1; b >= 0 && spools[k].count < YARN.perSpool; b--) {
-        if (buffer[b] === color) {
-          buffer.splice(b, 1);
-          spools[k].count += 1;
-        }
+    spools.forEach((slot, k) => {
+      if (slot || !queue.length) return;
+      const s = { color: queue.shift(), count: 0, shown: 0, closing: false };
+      spools[k] = s;
+      const pegs = [...$('.yarn-buffer', root).children].map((el) => el.getBoundingClientRect());
+      for (let b = buffer.length - 1; b >= 0 && s.count < YARN.perSpool; b--) {
+        if (buffer[b] !== s.color) continue;
+        buffer.splice(b, 1);
+        count(s);
+        const wait = s.count * 130;
+        const at = pegs[b];
+        setTimeout(() => {
+          if (!stage.isConnected) return;
+          if (at) fly({ x: at.left + at.width / 2, y: at.top + at.height / 2 }, spoolEl(k), paint.palette[s.color]);
+          setTimeout(() => land(k, s), 340);
+        }, wait);
       }
     });
-    const full = spools.findIndex((s) => s && s.count >= YARN.perSpool);
-    if (full < 0) return;
-    const el = $('.yarn-spools', root).children[full];
-    shelf.push(spools[full].color);
-    spools[full] = null;
-    score += 250;
-    el?.animate([{ transform: 'none' }, { transform: 'translateY(-70vh) scale(0.3)', opacity: 0.2 }], { duration: 450, fill: 'forwards' });
-    setTimeout(() => {
-      if (!stage.isConnected) return;
-      draw();
-      refill();
-      draw();
-      finish();
-    }, 460);
   };
 
   const finish = () => {
-    if (done || threads.some((t) => !t.gone) || buffer.length || spools.some(Boolean) || queue.length) return;
+    if (done || threads.some((t) => !t.gone) || buffer.length || queue.length
+      || spools.some((s) => s && s.count < YARN.perSpool)) return;
     done = true;
     const stars = slips <= 2 ? 3 : slips <= 8 ? 2 : 1;
+    state.saves.yarn = null;
     bump('yarnWins');
     bump('threadWins');
     bump('yarnScore', score);
     if (stars === 3) bump('yarnPerfect');
     const reward = winReward('threadPlays', stars);
     save();
-    fire('tidy');
     setTimeout(() => {
       if (!stage.isConnected) return;
+      fire('tidy');
       ui.showResult(root, `${'⭐'.repeat(stars)}<br>${nameOf(id)} розмотано!`, reward,
         `Очок: ${score} · промахів: ${slips}. ${reward ? `Нагородних спроб: ${ui.playsLeft('threadPlays', YARN)}` : 'Це була гра для душі 🧡'}`);
-    }, 600);
+    }, 1800);
   };
 
   // нитка летить від місця тицьку до котушки
@@ -335,34 +437,49 @@ export async function playYarn(ui, winReward) {
     }
     if (!thread) return;
     const slot = spools.findIndex((s) => s && s.color === thread.color && s.count < YARN.perSpool);
+    // поки моточок їде на полицю, нова котушка ще не стала: це не промах
+    const changing = spools.some((s) => s && s.count >= YARN.perSpool);
     const now = Date.now();
     if (slot >= 0) {
       combo = now - lastAt < 3000 ? combo + 1 : 1;
       lastAt = now;
       score += 100 + Math.min(combo - 1, 8) * 20;
-      spools[slot].count += 1;
+      count(spools[slot]);
     } else if (buffer.length < YARN.buffer) {
       combo = 0;
-      slips += 1;
+      if (!changing) slips += 1;
       buffer.push(thread.color);
     } else {
       combo = 0;
-      slips += 1;
-      ui.toast('Кишенька повна! Шукай кольори з котушок 🧶');
+      if (!changing) {
+        slips += 1;
+        ui.toast('Кишенька повна! Шукай кольори з котушок 🧶');
+      }
       canvas.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 200 });
       return;
     }
     thread.gone = true;
     draw();
     fly({ x: e.clientX, y: e.clientY },
-      slot >= 0 ? $('.yarn-spools', root).children[slot] : $('.yarn-buffer', root).children[buffer.length - 1],
+      slot >= 0 ? spoolEl(slot) : $('.yarn-buffer', root).children[buffer.length - 1],
       paint.palette[thread.color]);
+    if (slot >= 0) {
+      const s = spools[slot];
+      setTimeout(() => land(slot, s), 340);
+    }
     thread.cells.forEach((i, k) => setTimeout(() => repaint(i), (k * 260) / thread.cells.length));
-    refill();
-    draw();
+    persist();
     finish();
+  };
+
+  $('[data-new]', root).onclick = () => {
+    state.saves.yarn = null;
+    save();
+    playYarn(ui, winReward);
   };
 
   refill();
   draw();
+  persist();
+  finish();
 }

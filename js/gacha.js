@@ -4,10 +4,10 @@ import {
 } from './config.js';
 import { state, save, spend, addXp, todayKey } from './state.js';
 import {
-  ALL_IDS, TYPES, TYPE_NAMES, GENERATIONS, rarityOf, idsOfType, hasTypes, hash,
+  ALL_IDS, rarityOf, hash,
 } from './data.js';
 import { grant, claimMilestones, entry } from './dex.js';
-import { ARTS, themeEvent, mascotOfDay, isOpen } from './banners.js';
+import { ARTS, themeEvent, funTheme, mascotOfDay, isOpen } from './banners.js';
 
 const byRarity = (ids, rarity) => ids.filter((id) => rarityOf(id) === rarity);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -23,21 +23,9 @@ export function featuredIds(date = todayKey()) {
   return chosen;
 }
 
-// Тема дня: непарні дні — тип, парні — покоління (без типів з API — завжди покоління)
-export function themeOfDay(date = todayKey()) {
-  const h = hash(`theme:${date}`);
-  if (hasTypes() && Number(date.slice(-2)) % 2 === 1) {
-    const type = TYPES[h % TYPES.length];
-    return { label: `Тип: ${TYPE_NAMES[type]}`, ids: idsOfType(type) };
-  }
-  const i = h % GENERATIONS.length;
-  const [a, b] = GENERATIONS[i];
-  return { label: `Покоління ${i + 1}`, ids: ALL_IDS.slice(a - 1, b) };
-}
-
 function poolFor(bannerId) {
   if (bannerId === 'event') return themeEvent().ids;
-  return bannerId === 'theme' ? themeOfDay().ids : ALL_IDS;
+  return bannerId === 'theme' ? funTheme().ids : ALL_IDS;
 }
 
 function rollRarity(bannerId) {

@@ -48,7 +48,9 @@ function comics() {
   const today = state.triggers.date === todayKey() ? state.triggers.counts : {};
   return Object.entries(TRIGGERS.list).map(([key, t]) => `<div class="award">
     <div class="award-head"><b>${t.emoji} ${t.text.replace('{І}', 'і')}</b><span>${reward(t.reward)}</span></div>
-    <small>${t.when}<br>Сьогодні: ${today[key] ?? 0}/${t.perDay} · усього: ${state.comics[key] ?? 0}</small></div>`).join('');
+    <small>${t.when}<br>${t.once
+      ? (state.comics[key] ? '✅ Отримано' : '▫️ Ще попереду')
+      : `Сьогодні: ${today[key] ?? 0}/${t.perDay} · усього: ${state.comics[key] ?? 0}`}</small></div>`).join('');
 }
 
 function levels() {

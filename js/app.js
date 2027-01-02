@@ -2,6 +2,8 @@
 import { state, subscribe, todayKey, reload, setSaveErrorHandler } from './state.js';
 import { STORAGE_KEY } from './config.js';
 import { initData } from './data.js';
+import { initBidoof } from './bidoof.js';
+import { creditEarlyShinyEgg } from './daily.js';
 import { render, renderWallet, checkRewards, initTilt, toast, askName } from './ui.js';
 
 // відкладено: дія спершу має закінчитись, а потім прилітають нагороди
@@ -26,6 +28,9 @@ document.querySelectorAll('#tabs button').forEach((btn) => {
 
 render('home');
 if (!state.name) askName();
+if (creditEarlyShinyEgg()) toast('🌟 Зарахували Shiny з яйця: +3 💎');
+// після колеса перемальовуємо вкладку, але не чіпаємо відкриту гру
+initBidoof(() => { if (document.querySelector('#game').hidden) render(); });
 
 // Імена й типи підтягуються у фоні; гра доступна одразу
 initData().then((ok) => {

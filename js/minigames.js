@@ -212,8 +212,8 @@ export function renderMinigames(view, helpers) {
     <h2>${title}</h2><p class="hint">${text}</p><button class="btn wide" id="${id}">Грати</button></section>`;
   view.insertAdjacentHTML('afterbegin', [
     panel('Злиття 2048 🧬', `Зливай однакових покемонів. Чим більше очок, тим більше луту. Рекорд: ${state.stats.mergeHigh ?? 0}`, 'merge'),
-    panel('Клубочки 🧶', `Розмотай покемона на котушки. Рівень ${(state.stats.yarnWins ?? 0) + 1}. Нагородних спроб: ${ui.playsLeft('threadPlays', YARN)}`, 'threads'),
-    panel('Мозаїка з ґудзиків 🌻', `Поверни кольори на місце. Картина ${(state.stats.mosaicWins ?? 0) + 1}. Нагородних спроб: ${ui.playsLeft('mosaicPlays', MOSAIC)}`, 'mosaic'),
+    panel('Клубочки 🧶', `Розмотай покемона на котушки. Рівень ${(state.stats.yarnWins ?? 0) + 1}${state.saves.yarn ? ' (почато)' : ''}. Нагородних спроб: ${ui.playsLeft('threadPlays', YARN)}`, 'threads'),
+    panel('Мозаїка з ґудзиків 🌻', `Поверни кольори на місце. Картина ${(state.stats.mosaicWins ?? 0) + 1}${state.saves.mosaic ? ' (почато)' : ''}. Нагородних спроб: ${ui.playsLeft('mosaicPlays', MOSAIC)}`, 'mosaic'),
   ].join(''));
   $('#merge', view).onclick = playMerge;
   $('#threads', view).onclick = () => playYarn(ui, winReward);

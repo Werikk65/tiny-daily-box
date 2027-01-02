@@ -31,6 +31,8 @@ export function createDefaultState() {
     shop: { date: '', rolls: 0, lots: [] },
     arts: [], // зібрані арти: '4:rb'
     merge: [], // поле 2048, щоб партія не губилась
+    saves: {}, // незавершені рівні: yarn, mosaic
+    bidoofDate: '', // коли востаннє приходив Бідуф
     mergeScore: 0,
     // історія покемонів дня: potd['YYYY-MM-DD'] = { id, wish }
     potd: {},
@@ -111,6 +113,9 @@ function sanitize(raw) {
   out.arts = Array.isArray(src.arts) ? src.arts.map(str) : [];
   out.merge = Array.isArray(src.merge) && src.merge.length === 16 ? src.merge.map((v) => Math.min(11, num(v, 0))) : [];
   out.mergeScore = num(src.mergeScore, 0);
+  out.bidoofDate = str(src.bidoofDate);
+  // вміст перевіряє сама гра, коли відновлює рівень
+  out.saves = Object.fromEntries(['yarn', 'mosaic'].filter((k) => isObj(src.saves?.[k])).map((k) => [k, src.saves[k]]));
   const found = Object.keys(out.dex).length;
   out.xp = num(src.xp, out.stats.pulls * XP.pull + found * XP.newPokemon + out.daily.calendarCount * XP.calendar);
   out.level = Math.min(LEVEL.cap, Math.max(1, num(src.level, 1)));

@@ -7,6 +7,21 @@ import { state, save, addReward, addXp, bump, todayKey } from './state.js';
 import { hash } from './data.js';
 import { grant, claimMilestones } from './dex.js';
 
+// Лічильник Shiny з яйця з’явився 2 січня, а яйце Дани вилупилось раніше: зараховуємо один раз.
+// Повертає true, якщо щойно зарахував
+export function creditEarlyShinyEgg() {
+  if (state.stats.eggCredit) return false;
+  const playedBefore = Object.keys(state.potd).some((date) => date < '2027-01-02');
+  if (!playedBefore || state.stats.eggShiny || !Object.values(state.dex).some((e) => e.s)) return false;
+  state.stats.eggCredit = 1;
+  state.stats.eggShiny = 1;
+  state.stats.eggs = Math.max(1, state.stats.eggs ?? 0);
+  state.comics.shinyEgg = Math.max(1, state.comics.shinyEgg ?? 0);
+  addReward({ gems: 3 });
+  save();
+  return true;
+}
+
 export const specialDay = () => SPECIAL_DAYS[todayKey().slice(5)] ?? null;
 
 export function pokemonOfDay() {

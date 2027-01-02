@@ -6,7 +6,7 @@ export const DATA_CACHE_KEY = 'charmiegifts.pokedata.v1';
 
 export const DEX_MAX = 1025;
 // Номер патча: видно у вкладці «Ще»
-export const APP_VERSION = '1.4';
+export const APP_VERSION = '1.4.05';
 
 export const CURRENCIES = {
   stars: { icon: '✨', name: 'Зірочки' },
@@ -62,7 +62,7 @@ export const BANNERS = {
   theme: {
     title: 'Тематичний',
     emoji: '🎯',
-    desc: 'Тип або покоління, щодня новий',
+    desc: 'Весела тема, двічі на тиждень',
     currency: 'stars', cost1: 100, cost10: 900,
     pity: { softStart: 52, softStep: 3, hard: 75 },
   },
@@ -164,7 +164,7 @@ export const MERGE = {
 };
 // rewards — за 1, 2 і 3 зірки
 const PUZZLE_REWARDS = [{ stars: 100, dust: 20 }, { stars: 140, dust: 35 }, { stars: 200, dust: 55 }];
-export const YARN = { playsPerDay: 3, rewards: PUZZLE_REWARDS, perSpool: 5, buffer: 5, minContrast: 9000 };
+export const YARN = { playsPerDay: 3, rewards: PUZZLE_REWARDS, perSpool: 5, buffer: 5, minContrast: 6500, minShade: 2200 };
 export const MOSAIC = { playsPerDay: 3, rewards: PUZZLE_REWARDS, tray: 22 };
 
 export const TRICK_PLAYS = 5; // скільки разів на день можна відкрити картку
@@ -230,9 +230,25 @@ export const TRIGGERS = {
     restored:   { text: 'Краса відновлена!', emoji: '🖼️', chance: 0.7, force: true, perDay: 5, reward: { dust: [20, 40] }, when: 'Складена мозаїка' },
     record:     { text: 'Новий рекорд!', emoji: '🥇', chance: 1, force: true, perDay: 3, reward: { stars: [50, 90] }, when: 'Побитий рекорд у 2048' },
     newArt:     { text: 'У рамочку!', emoji: '🎨', chance: 0.8, force: true, perDay: 8, reward: { stars: [40, 70] }, when: 'Новий арт Чармандера чи Піплапа' },
-    shinyEgg:   { text: 'Яйце з сюрпризом!', emoji: '🌟', chance: 1, force: true, perDay: 1, reward: { gems: [2, 3] }, when: 'Shiny з яйця' },
+    shinyEgg:   { text: 'Яйце з сюрпризом!', emoji: '🌟', chance: 1, force: true, perDay: 1, once: true, reward: { gems: [2, 3] }, when: 'Shiny з яйця' },
     lastBeauty: { text: 'Наостанок красиво', emoji: '💅', chance: 0.65, force: true, perDay: 10, reward: { gems: [1, 1] }, when: 'Топова карта десятою в x10' },
   },
+};
+
+// Бідуф-благодетель: не частіше разу на день. Шанс на кожен тицьк: за ~300 тицьків прийде приблизно через день.
+// Валюта — рівно на одну крутку x10
+export const BIDOOF = {
+  chance: 0.002,
+  sectors: [
+    { kind: 'stars', icon: '✨', weight: 22, amount: 900 },
+    { kind: 'legend', icon: '👑', weight: 8 },
+    { kind: 'gems', icon: '💎', weight: 12, amount: 10 },
+    { kind: 'frame', icon: '🖼️', weight: 8 },
+    { kind: 'tickets', icon: '🎟️', weight: 20, amount: 135 },
+    { kind: 'shiny', icon: '🌟', weight: 5 },
+    { kind: 'dust', icon: '🔮', weight: 18, amount: 900 },
+    { kind: 'avatar', icon: '🎭', weight: 7 },
+  ],
 };
 
 // Ачівки за регіони: частка зібраних покемонів і нагорода

@@ -451,7 +451,16 @@ button.trick:active { transform: scale(0.94) rotate(-3deg); }
 /* ---------- клубочки ---------- */
 #game.yarn { background: linear-gradient(#c9ccff, #b4bcfb); }
 .yarn-shelf { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; min-height: 20px; margin-bottom: 8px; font-size: 12px; font-weight: 800; }
-.yarn-shelf i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; background: var(--c); }
+.yarn-shelf i { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; border: 3px solid #fff; background: var(--c); font-style: normal; font-size: 10px; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; }
+.yarn-shelf i.new { animation: shelfPop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes shelfPop { from { transform: scale(2.6) rotate(-180deg); } }
+.bobbin .peg.on.new { animation: wind 0.35s; }
+@keyframes wind { from { scale: 1.9; filter: brightness(1.4); } }
+.bobbin.full { animation: bobbinDone 0.7s cubic-bezier(0.3, 1.5, 0.5, 1); z-index: 2; }
+@keyframes bobbinDone { 40% { transform: scale(1.28) rotate(200deg); } to { transform: rotate(360deg); } }
+.bobbin-check { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; color: #fff; text-shadow: 0 0 4px #000, 0 2px 6px #000; animation: shelfPop 0.45s 0.15s both; }
+.bobbin em { position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--c); border: 2px solid #fff; animation: spark 0.6s 0.1s ease-out both; }
+@keyframes spark { from { transform: rotate(var(--a)) translateY(-20px); } to { transform: rotate(var(--a)) translateY(-62px) scale(0.3); opacity: 0; } }
 .yarn-spools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; flex: 0 0 auto; }
 .bobbin { position: relative; width: 100%; max-width: 76px; justify-self: center; aspect-ratio: 1; padding: 0; border-radius: 50%; border: 8px solid var(--c); background: #fffaf2; box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 65%, #000), 0 9px 10px rgb(40 30 90 / 0.3); }
 .bobbin.empty { border-color: #dfe2ff; background: #eef0ff; box-shadow: 0 6px 0 #aab0e0; }
@@ -463,6 +472,7 @@ button.trick:active { transform: scale(0.94) rotate(-3deg); }
 .yarn-count { align-self: flex-start; margin-top: 6px; padding: 2px 12px; border-radius: 99px; background: rgb(255 255 255 / 0.75); font-size: 13px; font-weight: 900; }
 .yarn-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 4px 0; }
 .yarn-canvas { max-width: 100%; max-height: 100%; touch-action: none; filter: drop-shadow(5px 9px 7px rgb(50 30 100 / 0.4)); }
+#game.yarn [data-new], #game [data-new] { flex: 0 0 auto; }
 .yarn-fly { position: fixed; z-index: 5; height: 5px; margin-top: -2px; border-radius: 4px; background: var(--c); transform-origin: left center; pointer-events: none; animation: yarnFly 0.38s ease-in forwards; }
 @keyframes yarnFly { from { clip-path: inset(0 100% 0 0); } 60% { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
 
@@ -480,3 +490,25 @@ button.trick:active { transform: scale(0.94) rotate(-3deg); }
 .mosaic.done { animation: popCard 0.6s; }
 .mosaic.done .spot i::after { display: none; }
 @media (prefers-reduced-motion: reduce) { .track { animation: none; } }
+
+/* ---------- тематичні добірки ---------- */
+.theme-list .theme-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 8px; }
+.theme-row > span { font-size: 30px; }
+.theme-row > div { flex: 1; min-width: 0; }
+.theme-row small { font-weight: 900; color: var(--muted); }
+.btn.back { margin: 0 0 10px; }
+
+/* ---------- Бідуф ---------- */
+#bidoof { position: fixed; inset: 0; z-index: 25; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; overflow-y: auto; background: radial-gradient(circle, #fff3c4, #ffb347 55%, #b0558f); animation: pop 0.35s; }
+.bidoof-say { position: relative; background: #fff; border: 4px solid #1f1420; border-radius: 24px; padding: 12px 18px; font-size: 24px; font-weight: 900; text-align: center; box-shadow: 5px 6px 0 var(--accent2); }
+.bidoof-say::after { content: ""; position: absolute; bottom: -13px; left: 45%; width: 20px; height: 20px; background: #fff; border: solid #1f1420; border-width: 0 4px 4px 0; transform: rotate(45deg); }
+.bidoof-hero { width: min(92vw, 400px, 46vh); animation: float 2.2s ease-in-out infinite; filter: drop-shadow(0 12px 10px rgb(0 0 0 / 0.3)); }
+#bidoof.spinning .bidoof-hero { width: min(40vw, 150px, 18vh); }
+.wheel-box { position: relative; flex: 0 0 auto; }
+.wheel { position: relative; width: min(74vw, 290px, 40vh); aspect-ratio: 1; border-radius: 50%; border: 7px solid #fff; box-shadow: var(--shadow); container-type: inline-size; }
+.wheel span { position: absolute; left: 50%; top: 50%; width: 18cqw; height: 18cqw; margin: -9cqw 0 0 -9cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10cqw; line-height: 1; transform: rotate(var(--a)) translateY(-35cqw); }
+.wheel span small { font-size: 5cqw; font-weight: 900; }
+.wheel-pin { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); z-index: 2; font-size: 30px; color: #1f1420; text-shadow: 0 0 4px #fff; }
+.bidoof-prize { text-align: center; font-size: 22px; font-weight: 900; }
+.bidoof-prize img { width: min(140px, 18vh); }
+#bidoof .btn { max-width: 320px; flex: 0 0 auto; margin: 0; }

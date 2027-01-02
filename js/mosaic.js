@@ -72,18 +72,32 @@ export function playMosaic(ui, winReward) {
   const picture = PICTURES[wins % PICTURES.length];
   const width = picture.rows[0].length;
   const { target, now } = deal(picture);
-  const startWrong = now.filter((c, i) => c !== target[i]).length;
-  const par = Math.ceil(parMoves(width, target, now) * 3); // щедрий поріг: грати має бути приємно
   const tray = []; // відкладені ґудзики
+  // незавершену картину продовжуємо з того самого місця
+  const known = (c) => typeof c === 'string' && Object.hasOwn(picture.palette, c);
+  const saved = state.saves.mosaic;
+  const old = saved?.wins === wins && saved.name === picture.name && saved.now?.length === target.length
+    && saved.now.every((c) => c === null || known(c)) && saved.tray?.every(known) ? saved : null;
+  if (old) {
+    now.splice(0, now.length, ...old.now);
+    tray.push(...old.tray.slice(0, MOSAIC.tray));
+  }
+  const startWrong = old ? Number(old.startWrong) || 0 : now.filter((c, i) => c !== target[i]).length;
+  const par = old ? Number(old.par) || 20 : Math.ceil(parMoves(width, target, now) * 3); // щедрий поріг: грати має бути приємно
   let picked = null; // { cells: [...] } з поля або { color } з лотка
-  let moves = 0;
+  let moves = old ? Number(old.moves) || 0 : 0;
+  const persist = () => {
+    state.saves.mosaic = { wins, name: picture.name, now: [...now], tray: [...tray], moves, par, startWrong };
+    save();
+  };
   let busy = false;
 
   const root = ui.openGame(`<div class="game-head"><span>${wins + 1}. ${picture.name}</span><span id="k-moves"></span></div>
     <p class="hint center" id="k-left"></p>
     <div class="mosaic" style="--w:${width};--ratio:${width / picture.rows.length}">${target.map((c, i) => `<button class="spot" data-i="${i}" style="--t:${picture.palette[c]}"><i></i></button>`).join('')}</div>
     <div class="tray">${Array.from({ length: MOSAIC.tray }, (_, i) => `<button class="slot" data-s="${i}"><i></i></button>`).join('')}</div>
-    <p class="hint center">Тицьни чужі ґудзики, потім місце їхнього кольору або лоток унизу</p>`);
+    <p class="hint center">Тицьни чужі ґудзики, потім місце їхнього кольору або лоток унизу</p>
+    <button class="btn ghost" data-new>Почати заново</button>`);
   const spots = $$('.spot', root);
   const slots = $$('.slot', root);
   const wrong = (i) => now[i] !== target[i];
@@ -124,6 +138,7 @@ export function playMosaic(ui, winReward) {
     picked = null;
     moves += 1;
     draw();
+    persist();
     busy = true;
     setTimeout(() => { busy = false; finish(); }, fly(pairs, boxes));
   };
@@ -187,6 +202,7 @@ export function playMosaic(ui, winReward) {
     busy = true;
     const stars = moves <= par ? 3 : moves <= Math.ceil(par * 1.7) ? 2 : 1;
     const score = startWrong * 10 + Math.max(0, 2000 - Math.max(0, moves - par) * 40);
+    state.saves.mosaic = null;
     bump('mosaicWins');
     bump('mosaicScore', score);
     if (stars === 3) bump('mosaicPerfect');
@@ -205,5 +221,13 @@ export function playMosaic(ui, winReward) {
   spots.forEach((el) => { el.onclick = () => tapSpot(Number(el.dataset.i)); });
   slots.forEach((el) => { el.onclick = () => tapTray(Number(el.dataset.s)); });
   $('.game-x', root).onclick = ui.closeGame;
+  $('[data-new]', root).onclick = () => {
+    if (state.stats.mosaicWins > wins) return; // картину вже складено
+    state.saves.mosaic = null;
+    save();
+    playMosaic(ui, winReward);
+  };
   draw();
+  persist();
+  finish(); // якщо гру закрили на останньому ході
 }

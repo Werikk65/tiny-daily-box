@@ -10,13 +10,13 @@ import {
 } from './data.js';
 import * as dex from './dex.js';
 import * as daily from './daily.js';
-import { pull, featuredIds, themeOfDay } from './gacha.js';
+import { pull, featuredIds } from './gacha.js';
 import { fire, fireFirst, pullTriggers, setTriggerRenderer } from './triggers.js';
 import { party } from './party.js';
 import { renderGames, rewardText } from './games.js';
 import { awardsHtml } from './awards.js';
 import { claimCosmetics } from './cosmetics.js';
-import { ARTS, MASCOT_IDS, themeEvent, mascotOfDay, isOpen, bannerInfo } from './banners.js';
+import { ARTS, MASCOT_IDS, THEMES, FUN_THEMES, themeEvent, funTheme, mascotOfDay, isOpen, bannerInfo } from './banners.js';
 import { claimLevels } from './profile.js';
 import { renderChip, renderProfile, renderShop } from './profileui.js';
 
@@ -28,6 +28,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let currentTab = 'home';
 let currentBanner = 'standard';
+let dexTheme = null; // відкрита тематична добірка
 const dexFilters = { mode: 'normal', query: '', type: '', gen: 0, rarity: '', owned: '' };
 
 // ---------- тости, бабли, модалки ----------
@@ -294,7 +295,7 @@ function showMilestones(list) {
 
 // Стрічка тих, хто може випасти: список дублюється, щоб крутитись без шва
 function carouselHtml(bannerId) {
-  const event = bannerId === 'event' ? themeEvent() : null;
+  const event = bannerId === 'event' ? themeEvent() : bannerId === 'theme' ? funTheme() : null;
   let items;
   if (bannerId === 'mascot') {
     const { mascot } = mascotOfDay();
@@ -303,7 +304,6 @@ function carouselHtml(bannerId) {
   } else {
     let pool = ALL_IDS;
     if (bannerId === 'daily') pool = featuredIds();
-    if (bannerId === 'theme') pool = themeOfDay().ids;
     if (event) pool = event.ids;
     const list = [...pool].map((id) => [hash(`${todayKey()}:${bannerId}:${id}`), id])
       .sort((a, b) => a[0] - b[0]).slice(0, 24).map(([, id]) => id);
@@ -320,8 +320,7 @@ function renderGacha() {
   const b = bannerInfo(currentBanner);
   const icon = CURRENCIES[b.currency].icon;
   const left = Math.max(1, b.pity.hard - state.pity[currentBanner]);
-  const label = currentBanner === 'theme' ? `<p class="theme-label">${esc(themeOfDay().label)}</p>` : '';
-  const extra = label + carouselHtml(currentBanner);
+  const extra = carouselHtml(currentBanner);
 
   $('#view').innerHTML = `
     <div class="chips">
@@ -467,6 +466,7 @@ function renderDex() {
     <div class="chips">
       <button class="chip${dexFilters.mode === 'normal' ? ' on' : ''}" data-mode="normal">Звичайні ${c.normal}/${DEX_MAX}</button>
       <button class="chip${dexFilters.mode === 'shiny' ? ' on' : ''}" data-mode="shiny">✦ Shiny ${c.shiny}/${DEX_MAX}</button>
+      <button class="chip${dexFilters.mode === 'themes' ? ' on' : ''}" data-mode="themes">🎀 Тематичні</button>
       <button class="chip${dexFilters.mode === 'awards' ? ' on' : ''}" data-mode="awards">🏆 Ачівки</button>
       <button class="chip${dexFilters.mode === 'arts' ? ' on' : ''}" data-mode="arts">🎨 Арти ${state.arts.length}/${ARTS.length}</button>
     </div>
@@ -480,7 +480,16 @@ function renderDex() {
     <div class="dex-grid" id="dex-grid"></div>
     <div id="dex-more"></div>`;
 
-  $$('[data-mode]').forEach((el) => { el.onclick = () => { dexFilters.mode = el.dataset.mode; renderDex(); }; });
+  $$('[data-mode]').forEach((el) => { el.onclick = () => { dexFilters.mode = el.dataset.mode; dexTheme = null; renderDex(); }; });
+  if (dexFilters.mode === 'themes') {
+    $('.filters').remove();
+    $('#dex-grid').outerHTML = themesHtml();
+    $$('[data-theme]').forEach((el) => {
+      el.onclick = () => { dexTheme = el.dataset.theme || null; renderDex(); $('#view').scrollTop = 0; };
+    });
+    $$('.dex-grid [data-id]').forEach((el) => { el.onclick = () => openDexCard(Number(el.dataset.id), false); });
+    return;
+  }
   if (dexFilters.mode === 'arts') {
     $('.filters').remove();
     $('#dex-grid').outerHTML = artsHtml();
@@ -512,6 +521,31 @@ function renderDex() {
   fillDex();
 }
 
+const cellHtml = (id, shiny) => {
+  const owned = dex.isOwned(id, shiny);
+  return `<button class="cell r-${rarityOf(id)}${owned ? '' : ' missing'}${shiny ? ' shiny' : ''}" data-id="${id}">
+    <img src="${spriteUrl(id, shiny)}" alt="" loading="lazy" width="96" height="96">
+    <small>${padId(id)}</small><span>${esc(nameOf(id))}</span></button>`;
+};
+
+// Добірки з тематичних банерів: список тем, а всередині — їхні покемони
+function themesHtml() {
+  const all = [...THEMES, ...FUN_THEMES];
+  const open = all.find((t) => t.key === dexTheme);
+  if (open) {
+    const { have, total } = dex.progressOf(open.ids);
+    return `<button class="btn ghost wide back" data-theme="">← Усі теми</button>
+      <h2>${open.emoji} ${open.title} · ${have}/${total}</h2>
+      <div class="dex-grid">${open.ids.map((id) => cellHtml(id, false)).join('')}</div>`;
+  }
+  return `<div class="theme-list">${all.map((t) => {
+    const { have, total } = dex.progressOf(t.ids);
+    return `<button class="panel theme-row" data-theme="${t.key}"><span>${t.emoji}</span>
+      <div><b>${have === total ? '✅ ' : ''}${t.title}</b><div class="meter"><i style="width:${(have / total) * 100}%"></i></div></div>
+      <small>${have}/${total}</small></button>`;
+  }).join('')}</div>`;
+}
+
 function artsHtml() {
   return MASCOT_IDS.map((mascot) => `<section class="panel"><h2>${esc(nameOf(mascot))}</h2><div class="dex-grid">
     ${ARTS.filter((a) => a.pokemon === mascot).map((a) => {
@@ -530,12 +564,7 @@ function fillDex() {
   grid.innerHTML = list.length ? '' : '<p class="hint">Нікого не знайшлося 🔍</p>';
   let shown = 0;
   const more = () => {
-    grid.insertAdjacentHTML('beforeend', list.slice(shown, shown + PAGE).map((id) => {
-      const owned = dex.isOwned(id, shiny);
-      return `<button class="cell r-${rarityOf(id)}${owned ? '' : ' missing'}${shiny ? ' shiny' : ''}" data-id="${id}">
-        <img src="${spriteUrl(id, shiny)}" alt="" loading="lazy" width="96" height="96">
-        <small>${padId(id)}</small><span>${esc(nameOf(id))}</span></button>`;
-    }).join(''));
+    grid.insertAdjacentHTML('beforeend', list.slice(shown, shown + PAGE).map((id) => cellHtml(id, shiny)).join(''));
     shown += PAGE;
   };
   more();
