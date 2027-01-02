@@ -1,5 +1,5 @@
 // Щоденні активності: покемон дня, календар, стрик, картка з підвохом, промокоди.
-import { PET, CALENDAR, STREAK, TRICK_CARD, TRICK_TWIST, TRICK_PLAYS, DEX_MAX, XP } from './config.js';
+import { PET, CALENDAR, STREAK, TRICK_CARD, TRICK_TWIST, TRICK_PLAYS, DEX_MAX, XP, TICKETS } from './config.js';
 import { PROMO_CODES, SPECIAL_DAYS, MY_REACTIONS, MY_WISHES, GREETINGS, DEFAULT_NAME, HOME_NOTE } from './overrides.js';
 import { PET_REACTIONS } from './phrases.js';
 import { WISHES } from './wishes.js';
@@ -81,7 +81,7 @@ export function pet() {
   if (d.petDate !== today) {
     d.petDate = today;
     d.petGems = 0;
-    reward = PET.firstReward;
+    reward = { ...PET.firstReward, tickets: TICKETS.firstPet };
     addReward(reward);
     addXp(XP.firstPet);
   }
@@ -127,7 +127,7 @@ export function claimCalendar() {
   if (!calendarStatus().canClaim) return null;
   const d = state.daily;
   const day = d.calendarCount % CALENDAR.length;
-  const reward = CALENDAR[day];
+  const reward = { ...CALENDAR[day], tickets: TICKETS.calendar };
   addReward(reward);
   d.calendarCount += 1;
   d.streakCount += 1;
@@ -172,6 +172,7 @@ export function playTrick(index) {
     twist: Math.random() < TRICK_TWIST.fakeChance,
   };
   addReward(trickPrize(d.trickResult));
+  addReward({ tickets: TICKETS.trick });
   addXp(XP.trick);
   bump('trickPlays');
   save();

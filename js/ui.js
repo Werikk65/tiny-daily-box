@@ -16,7 +16,7 @@ import { party } from './party.js';
 import { renderGames, rewardText } from './games.js';
 import { awardsHtml } from './awards.js';
 import { claimCosmetics } from './cosmetics.js';
-import { ARTS, eventOfDay, bannerInfo } from './banners.js';
+import { ARTS, MASCOT_IDS, themeEvent, mascotOfDay, isOpen, bannerInfo } from './banners.js';
 import { claimLevels } from './profile.js';
 import { renderChip, renderProfile, renderShop } from './profileui.js';
 
@@ -294,10 +294,11 @@ function showMilestones(list) {
 
 // Стрічка тих, хто може випасти: список дублюється, щоб крутитись без шва
 function carouselHtml(bannerId) {
-  const event = bannerId === 'event' ? eventOfDay() : null;
+  const event = bannerId === 'event' ? themeEvent() : null;
   let items;
-  if (event?.mascot) {
-    items = ARTS.filter((a) => a.pokemon === event.mascot)
+  if (bannerId === 'mascot') {
+    const { mascot } = mascotOfDay();
+    items = ARTS.filter((a) => a.pokemon === mascot)
       .map((a) => ({ id: a.pokemon, url: a.url, rarity: a.rarity }));
   } else {
     let pool = ALL_IDS;
@@ -315,6 +316,7 @@ function carouselHtml(bannerId) {
 }
 
 function renderGacha() {
+  if (!isOpen(currentBanner)) currentBanner = 'standard'; // подія вже минула
   const b = bannerInfo(currentBanner);
   const icon = CURRENCIES[b.currency].icon;
   const left = Math.max(1, b.pity.hard - state.pity[currentBanner]);
@@ -323,7 +325,7 @@ function renderGacha() {
 
   $('#view').innerHTML = `
     <div class="chips">
-      ${Object.keys(BANNERS).map((key) => [key, bannerInfo(key)]).map(([key, v]) =>
+      ${Object.keys(BANNERS).filter(isOpen).map((key) => [key, bannerInfo(key)]).map(([key, v]) =>
         `<button class="chip${key === currentBanner ? ' on' : ''}" data-banner="${key}">${v.emoji} ${v.title}</button>`).join('')}
     </div>
     <section class="panel center banner b-${currentBanner}">
@@ -338,6 +340,7 @@ function renderGacha() {
         <button class="btn" data-pull="10">x10 · ${b.cost10} ${icon}</button>
       </div>
     </section>
+    ${currentBanner === 'mascot' ? '<p class="hint center">🎟️ Квитки заробляються в іграх, із подарунка дня та погладжувань</p>' : ''}
     <p class="hint center">${AUTO_SHINY_COPIES} копій одного покемона = Shiny у подарунок 🌟</p>
     <div id="shop"></div>`;
 
@@ -360,7 +363,9 @@ function renderGacha() {
 
 function onPull(count) {
   const res = pull(currentBanner, count);
+  if (res.closed) { render(); return; }
   if (!res.ok) {
+    if (res.currency === 'tickets') { toast('Не вистачає 🎟️. Квитки дають ігри, подарунок дня й погладжування 🎮'); return; }
     toast(`Не вистачає ${CURRENCIES[res.currency].icon}. Зазирни по подарунки на головну 🧡`);
     return;
   }
@@ -482,7 +487,7 @@ function renderDex() {
     $$('[data-art]').forEach((el) => {
       el.onclick = () => {
         const art = ARTS.find((a) => a.key === el.dataset.art);
-        if (!state.arts.includes(art.key)) { toast('Лови його на дні Чармандера чи Піплапа 🎪'); return; }
+        if (!state.arts.includes(art.key)) { toast('Лови його в день цього маскота 🎪'); return; }
         openModal(`<div class="single">${cardHtml(art.pokemon, { art })}</div>`);
       };
     });
@@ -508,7 +513,7 @@ function renderDex() {
 }
 
 function artsHtml() {
-  return [4, 393].map((mascot) => `<section class="panel"><h2>${esc(nameOf(mascot))}</h2><div class="dex-grid">
+  return MASCOT_IDS.map((mascot) => `<section class="panel"><h2>${esc(nameOf(mascot))}</h2><div class="dex-grid">
     ${ARTS.filter((a) => a.pokemon === mascot).map((a) => {
     const owned = state.arts.includes(a.key);
     return `<button class="cell r-${a.rarity}${owned ? '' : ' missing'}" data-art="${a.key}">

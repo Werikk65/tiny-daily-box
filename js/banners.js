@@ -27,6 +27,25 @@ const art = (pokemon, key, rarity, title, path, pixel = false) => ({
 });
 
 export const ARTS = [
+  art(4, 'gold', 'common', 'Золоте покоління', 'versions/generation-ii/gold/transparent/4.png', true),
+  art(4, 'frlg', 'uncommon', 'Вогняно-червоний', 'versions/generation-iii/firered-leafgreen/4.png', true),
+  art(4, 'bws', 'epic', 'Shiny піксель', 'versions/generation-v/black-white/animated/shiny/4.gif', true),
+  art(4, 'paint', 'legendary', 'Shiny акварель', 'other/official-artwork/shiny/4.png'),
+  art(393, 'dp', 'common', 'Діамантовий', 'versions/generation-iv/diamond-pearl/393.png', true),
+  art(393, 'five', 'uncommon', 'П’яте покоління', 'versions/generation-v/black-white/393.png', true),
+  art(393, 'bws', 'epic', 'Shiny піксель', 'versions/generation-v/black-white/animated/shiny/393.gif', true),
+  art(393, 'paint', 'legendary', 'Shiny акварель', 'other/official-artwork/shiny/393.png'),
+
+  ...[[572, [['base', 'common', 'Піксельний', '', true], ['xy', 'common', 'Об’ємний', 'versions/generation-vi/x-y/', true],
+    ['bw', 'uncommon', 'Живий піксель', 'versions/generation-v/black-white/animated/', true, 'gif'], ['plush', 'uncommon', 'Плюшевий', 'other/home/'],
+    ['dream', 'rare', 'Зі світу мрій', 'other/dream-world/', false, 'svg'], ['show', 'rare', 'Танцюрист', 'other/showdown/', true, 'gif'],
+    ['bws', 'epic', 'Shiny піксель', 'versions/generation-v/black-white/animated/shiny/', true, 'gif'], ['home', 'legendary', 'Золотий портрет', 'other/home/shiny/']]],
+  [742, [['base', 'common', 'Піксельний', '', true], ['shin', 'common', 'Shiny крихітка', 'shiny/', true],
+    ['bw', 'uncommon', 'Живий піксель', 'versions/generation-v/black-white/animated/', true, 'gif'], ['plush', 'uncommon', 'Плюшевий', 'other/home/'],
+    ['dream', 'rare', 'Зі світу мрій', 'other/dream-world/', false, 'svg'], ['show', 'rare', 'Танцюрист', 'other/showdown/', true, 'gif'],
+    ['paint', 'epic', 'Shiny акварель', 'other/official-artwork/shiny/'], ['home', 'legendary', 'Золотий портрет', 'other/home/shiny/']]]]
+    .flatMap(([id, list]) => list.map(([key, rarity, title, dir, pixel, ext = 'png']) => art(id, key, rarity, title, `${dir}${id}.${ext}`, pixel))),
+
   art(4, 'rb', 'common', 'Ретро 1996', 'versions/generation-i/red-blue/transparent/4.png', true),
   art(4, 'crystal', 'common', 'Кришталевий', 'versions/generation-ii/crystal/transparent/4.png', true),
   art(4, 'emerald', 'uncommon', 'Смарагдовий', 'versions/generation-iii/emerald/4.png', true),
@@ -49,23 +68,45 @@ export const ARTS = [
 const MASCOTS = [
   { key: 'char', emoji: '🔥', title: 'День Чармандера', desc: 'Кожна крутка — колекційний арт Чармандера', mascot: 4, ids: [4] },
   { key: 'pip', emoji: '🐧', title: 'День Піплапа', desc: 'Кожна крутка — колекційний арт Піплапа', mascot: 393, ids: [393] },
+  { key: 'minccino', emoji: '🐭', title: 'День Мінчіно', desc: 'Пухнастий хвіст і колекційні арти', mascot: 572, ids: [572] },
+  { key: 'cutiefly', emoji: '🐝', title: 'День К’ютіфлай', desc: 'Крихітні крильця й колекційні арти', mascot: 742, ids: [742] },
 ];
 
-// Разові винятки з розкладу: 'YYYY-MM-DD': ключ теми ('char', 'pip', 'cute'…)
-const SPECIAL = { '2027-01-02': 'char' };
+export const MASCOT_IDS = MASCOTS.map((m) => m.mascot);
 
-// Щотижня всі теми й обидва маскоти випадають по разу, у випадковому порядку
-export function eventOfDay(date = todayKey()) {
+// Разові винятки з розкладу: 'YYYY-MM-DD': { theme: ключ теми, mascot: ключ маскота }
+const SPECIAL = { '2027-01-02': { theme: 'cute', mascot: 'char' } };
+
+// Тиждень: 4 дні маскотів (кожен по разу) і 3 дні тематичних банерів, у випадковому порядку
+function plan(date) {
   const day = Math.floor(new Date(`${date}T12:00:00Z`).getTime() / 86400000);
   const week = Math.floor(day / 7);
-  const all = [...THEMES, ...MASCOTS];
-  if (SPECIAL[date]) return all.find((e) => e.key === SPECIAL[date]);
-  const order = [...all].sort((a, b) => hash(`${week}:${a.key}`) - hash(`${week}:${b.key}`));
-  return order[day % all.length];
+  const themes = [0, 1, 2].map((i) => THEMES[(week * 3 + i) % THEMES.length]);
+  const slots = [...MASCOTS, ...themes].sort((a, b) => hash(`${week}:${a.key}`) - hash(`${week}:${b.key}`));
+  const today = slots[day % slots.length];
+  const special = SPECIAL[date];
+  if (special) {
+    return {
+      theme: THEMES.find((t) => t.key === special.theme) ?? null,
+      mascot: MASCOTS.find((m) => m.key === special.mascot) ?? null,
+    };
+  }
+  return { theme: today.mascot ? null : today, mascot: today.mascot ? today : null };
+}
+
+export const themeEvent = (date = todayKey()) => plan(date).theme;
+export const mascotOfDay = (date = todayKey()) => plan(date).mascot;
+
+// Чи відкритий банер сьогодні
+export function isOpen(id) {
+  if (id === 'event') return !!themeEvent();
+  if (id === 'mascot') return !!mascotOfDay();
+  return true;
 }
 
 export function bannerInfo(id) {
-  if (id !== 'event') return BANNERS[id];
-  const { emoji, title, desc } = eventOfDay();
-  return { ...BANNERS.event, emoji, title, desc };
+  const today = id === 'event' ? themeEvent() : id === 'mascot' ? mascotOfDay() : null;
+  if (!today) return BANNERS[id];
+  const { emoji, title, desc } = today;
+  return { ...BANNERS[id], emoji, title, desc };
 }

@@ -5,6 +5,7 @@ import { nameOf, artUrl } from './data.js';
 import { fire } from './triggers.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const shuffle = (list) => list.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 const homeUrl = (id) => artUrl(id).replace('official-artwork', 'home');
 
@@ -55,6 +56,9 @@ function toGrid(img, size) {
 const dist = (a, b) => 2 * (a[0] - b[0]) ** 2 + 4 * (a[1] - b[1]) ** 2 + 3 * (a[2] - b[2]) ** 2;
 const nearest = (rgb, list) => list.reduce((best, c, i) => (dist(rgb, c) < dist(rgb, list[best]) ? i : best), 0);
 
+const lum = ([r, g, b]) => 0.3 * r + 0.59 * g + 0.11 * b;
+const tint = (rgb, k) => `rgb(${rgb.map((v) => Math.round(Math.min(255, v * k))).join(',')})`;
+
 // k-середніх: зводимо тисячі відтінків до кількох кольорів ниток
 function quantize(cells, k) {
   const pixels = cells.filter(Boolean);
@@ -77,13 +81,22 @@ function quantize(cells, k) {
     sums.forEach((s, i) => { if (s[3]) centers[i] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]]; });
   }
   const color = cells.map((p) => (p ? nearest(p, centers) : -1));
-  // надто рідкісні відтінки віддаємо найближчому кольору
-  const count = (i) => color.filter((c) => c === i).length;
-  const kept = centers.map((_, i) => i).filter((i) => count(i) >= 10);
+  // схожі й надто рідкісні відтінки віддаємо найближчому помітному: кольори мають читатись з першого погляду
+  const count = centers.map((_, i) => color.filter((c) => c === i).length);
+  const kept = [];
+  [...centers.keys()].sort((a, b) => count[b] - count[a]).forEach((i) => {
+    if (count[i] >= 10 && kept.every((j) => dist(centers[i], centers[j]) > YARN.minContrast)) kept.push(i);
+  });
   color.forEach((c, i) => {
     if (c >= 0 && !kept.includes(c)) color[i] = kept[nearest(centers[c], kept.map((j) => centers[j]))];
   });
-  return { color, palette: centers.map((c) => `rgb(${c.map(Math.round).join(',')})`), kept };
+  const vivid = centers.map(([r, g, b]) => {
+    const gray = lum([r, g, b]);
+    return [r, g, b].map((v) => Math.round(Math.min(255, Math.max(0, gray + (v - gray) * 1.25))));
+  });
+  // світло й тінь кожної клітинки відносно свого кольору: так в’язка лишається об’ємною
+  const shade = cells.map((p, i) => (p ? Math.min(1.16, Math.max(0.74, (lum(p) + 20) / (lum(centers[color[i]]) + 20))) : 1));
+  return { color, shade, rgb: vivid, palette: vivid.map((c) => `rgb(${c.join(',')})`), kept };
 }
 
 // Ділимо кожен колір на нитки: по per ниток на котушку, сусідні клітинки разом
@@ -129,9 +142,12 @@ export async function playYarn(ui, winReward) {
   const id = MODELS[step];
   const root = ui.openGame(`<div class="game-head"><span>Рівень ${level}</span><span id="y-score">0</span></div>
     <div class="yarn-shelf"></div>
-    <div class="yarn-stage"><p class="hint">Чармі в’яже ${nameOf(id)}… 🧶</p></div>
+    <div class="yarn-spools"></div>
     <div class="yarn-buffer"></div>
-    <div class="yarn-spools"></div>`);
+    <span class="yarn-count"></span>
+    <div class="yarn-stage"><p class="hint">Чармі в’яже ${nameOf(id)}… 🧶</p></div>
+    <p class="hint center">Тицяй по кольору котушки. Тицьк по котушці підсвітить, де він</p>`);
+  root.classList.add('yarn');
   $('.game-x', root).onclick = ui.closeGame;
   const stage = $('.yarn-stage', root);
 
@@ -168,38 +184,76 @@ export async function playYarn(ui, winReward) {
   canvas.height = grid.h * px;
   const ctx = canvas.getContext('2d');
 
-  const stitch = (i, thread) => {
+  const alive = (i) => owner[i] >= 0 && !threads[owner[i]].gone;
+
+  // одна петля «косичкою» та темний контур там, де колір закінчується
+  const stitch = (i, glow = false) => {
     const x = (i % grid.w) * px;
     const y = Math.floor(i / grid.w) * px;
     ctx.clearRect(x, y, px, px);
-    if (!thread) { // під нитками лишається блідий контур
-      ctx.fillStyle = 'rgba(120, 80, 60, 0.13)';
-      ctx.fillRect(x + 6, y + 6, 4, 4);
+    if (!alive(i)) { // під нитками лишається блідий контур
+      if (owner[i] >= 0) {
+        ctx.fillStyle = 'rgba(90, 70, 140, 0.14)';
+        ctx.fillRect(x + 6, y + 6, 4, 4);
+      }
       return;
     }
-    ctx.fillStyle = paint.palette[thread.color];
-    ctx.beginPath();
-    ctx.ellipse(x + px / 2, y + px / 2, px * 0.6, px * 0.47, -0.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(x + 4, y + 12);
-    ctx.lineTo(x + 12, y + 4);
-    ctx.stroke();
+    const { color } = threads[owner[i]];
+    const rgb = paint.rgb[color];
+    const k = paint.shade[i];
+    ctx.fillStyle = tint(rgb, k * 0.72);
+    ctx.fillRect(x, y, px, px);
+    for (const side of [-1, 1]) {
+      const cx = x + px / 2 + side * 3.6;
+      ctx.fillStyle = tint(rgb, k);
+      ctx.beginPath();
+      ctx.ellipse(cx, y + px / 2, 3.9, 9, -side * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(cx - 0.6, y + px / 2 - 1.5, 1.3, 4.5, -side * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const edge = (j, inside, ex, ey, w, h) => {
+      if (inside && alive(j) && threads[owner[j]].color === color) return;
+      ctx.fillStyle = inside && alive(j) ? 'rgba(50, 20, 40, 0.5)' : 'rgba(50, 20, 40, 0.75)';
+      ctx.fillRect(ex, ey, w, h);
+    };
+    const col = i % grid.w;
+    edge(i - 1, col > 0, x, y, 2, px);
+    edge(i + 1, col < grid.w - 1, x + px - 2, y, 2, px);
+    edge(i - grid.w, i >= grid.w, x, y, px, 2);
+    edge(i + grid.w, i + grid.w < owner.length, x, y + px - 2, px, 2);
+    if (glow) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.beginPath();
+      ctx.arc(x + px / 2, y + px / 2, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
   };
-  owner.forEach((t, i) => { if (t >= 0) stitch(i, threads[t]); });
+  const repaint = (i) => [i, i - 1, i + 1, i - grid.w, i + grid.w]
+    .forEach((j) => { if (j >= 0 && j < owner.length && owner[j] >= 0) stitch(j); });
+  owner.forEach((t, i) => { if (t >= 0) stitch(i); });
+
+  // тицьк по котушці показує, де на покемоні її колір
+  const highlight = (color) => {
+    const cells = owner.map((_, i) => i).filter((i) => alive(i) && threads[owner[i]].color === color);
+    cells.forEach((i) => stitch(i, true));
+    setTimeout(() => { if (canvas.isConnected) cells.forEach((i) => stitch(i)); }, 900);
+  };
 
   const draw = () => {
     $('#y-score', root).textContent = `⭐ ${score}`;
     $('.yarn-shelf', root).innerHTML = `<span>Полиця ${shelf.length}/${spoolsTotal}</span>
       ${shelf.map((c) => `<i style="--c:${paint.palette[c]}"></i>`).join('')}`;
+    $('.yarn-count', root).textContent = `🧶 ${threads.filter((t) => t.gone).length}/${threads.length}`;
     $('.yarn-buffer', root).innerHTML = Array.from({ length: YARN.buffer }, (_, i) =>
-      `<i${i < buffer.length ? ` class="full" style="--c:${paint.palette[buffer[i]]}"` : ''}></i>`).join('');
+      `<i class="peg${i < buffer.length ? ' on' : ''}"${i < buffer.length ? ` style="--c:${paint.palette[buffer[i]]}"` : ''}></i>`).join('');
     $('.yarn-spools', root).innerHTML = spools.map((s) => (s
-      ? `<div class="bobbin" style="--c:${paint.palette[s.color]}"><b style="--fill:${s.count / YARN.perSpool}"></b>
-          <small>${s.count}/${YARN.perSpool}</small></div>`
+      ? `<button class="bobbin" data-color="${s.color}" style="--c:${paint.palette[s.color]}">
+          ${Array.from({ length: YARN.perSpool }, (_, i) => `<i class="peg${i < s.count ? ' on' : ''}" style="--n:${i}"></i>`).join('')}</button>`
       : '<div class="bobbin empty"></div>')).join('');
+    $$('.bobbin[data-color]', root).forEach((el) => { el.onclick = () => highlight(Number(el.dataset.color)); });
   };
 
   // нова котушка одразу забирає свій колір із кишеньки
@@ -303,7 +357,7 @@ export async function playYarn(ui, winReward) {
     fly({ x: e.clientX, y: e.clientY },
       slot >= 0 ? $('.yarn-spools', root).children[slot] : $('.yarn-buffer', root).children[buffer.length - 1],
       paint.palette[thread.color]);
-    thread.cells.forEach((i, k) => setTimeout(() => stitch(i, null), (k * 260) / thread.cells.length));
+    thread.cells.forEach((i, k) => setTimeout(() => repaint(i), (k * 260) / thread.cells.length));
     refill();
     draw();
     finish();

@@ -6,15 +6,22 @@ export const DATA_CACHE_KEY = 'charmiegifts.pokedata.v1';
 
 export const DEX_MAX = 1025;
 // Номер патча: видно у вкладці «Ще»
-export const APP_VERSION = '1.3';
+export const APP_VERSION = '1.4';
 
 export const CURRENCIES = {
   stars: { icon: '✨', name: 'Зірочки' },
   dust: { icon: '🔮', name: 'Пил' },
   gems: { icon: '💎', name: 'Самоцвіти' },
+  tickets: { icon: '🎟️', name: 'Квитки' }, // тільки для днів маскотів, заробляються в іграх
 };
 
-export const STARTING_WALLET = { stars: 2000, dust: 150, gems: 10 };
+export const STARTING_WALLET = { stars: 2000, dust: 150, gems: 10, tickets: 30 };
+
+// Скільки квитків дає кожне заняття (тільки за нагородні спроби)
+export const TICKETS = {
+  calendar: 5, firstPet: 2, trick: 1, guess: 3, catch: 2, memory: 2, quiz: 2, egg: 3, yarn: 4, mosaic: 4,
+  mergeLoot: 1, // за кожен лут у 2048
+};
 
 export const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 export const RARITY_NAMES = {
@@ -64,6 +71,13 @@ export const BANNERS = {
     emoji: '🎪',
     desc: 'Щодня нова тема',
     currency: 'stars', cost1: 100, cost10: 900,
+    pity: { softStart: 40, softStep: 3, hard: 60 },
+  },
+  mascot: {
+    title: 'День маскота',
+    emoji: '🎨',
+    desc: 'Колекційні арти за квитки',
+    currency: 'tickets', cost1: 15, cost10: 135,
     pity: { softStart: 40, softStep: 3, hard: 60 },
   },
   shiny: {
@@ -150,7 +164,7 @@ export const MERGE = {
 };
 // rewards — за 1, 2 і 3 зірки
 const PUZZLE_REWARDS = [{ stars: 100, dust: 20 }, { stars: 140, dust: 35 }, { stars: 200, dust: 55 }];
-export const YARN = { playsPerDay: 3, rewards: PUZZLE_REWARDS, perSpool: 5, buffer: 5 };
+export const YARN = { playsPerDay: 3, rewards: PUZZLE_REWARDS, perSpool: 5, buffer: 5, minContrast: 9000 };
 export const MOSAIC = { playsPerDay: 3, rewards: PUZZLE_REWARDS, tray: 22 };
 
 export const TRICK_PLAYS = 5; // скільки разів на день можна відкрити картку

@@ -1,5 +1,5 @@
 // Вкладка «Ігри»: силует дня, картка з підвохом, ягідний дощ, пари.
-import { GUESS, CATCH, MEMORY, TRICK_TWIST, TRICK_PLAYS, CURRENCIES, DEX_MAX, XP } from './config.js';
+import { GUESS, CATCH, MEMORY, TRICK_TWIST, TRICK_PLAYS, CURRENCIES, DEX_MAX, XP, TICKETS } from './config.js';
 import { renderExtras } from './extras.js';
 import { state, save, addReward, addXp, bump, todayKey } from './state.js';
 import { nameOf, typesOf, artUrl, spriteUrl, hash, hasTypes, TYPE_NAMES } from './data.js';
@@ -56,6 +56,7 @@ export function guess(input) {
     return false;
   }
   d.guessReward = rollGuessReward();
+  addReward({ tickets: TICKETS.guess });
   addReward(d.guessReward);
   addXp(XP.guess);
   bump('guessWins');
@@ -92,6 +93,7 @@ const playsLeft = (key, config) => Math.max(0, config.playsPerDay - gameStatus()
 
 function openGame(html) {
   const root = $('#game');
+  root.className = '';
   root.innerHTML = `<button class="game-x" aria-label="Закрити">✕</button>${html}`;
   root.hidden = false;
   return root;
@@ -116,7 +118,7 @@ function playCatch() {
   const root = openGame(`<div class="game-head"><span id="b-time"></span><span id="b-score">⚪ 0</span></div>
     <div class="berry-field"></div>`);
   const field = $('.berry-field', root);
-  const earned = { stars: 0, dust: 0 };
+  const earned = { stars: 0, dust: 0, tickets: 0 };
   let caught = 0;
   let left = CATCH.seconds;
   let over = false;
@@ -149,6 +151,7 @@ function playCatch() {
     clearInterval(spawner);
     clearInterval(clock);
     field.innerHTML = '';
+    if (paid && caught) earned.tickets = TICKETS.catch;
     if (paid) { addReward(earned); if (caught) addXp(XP.catch); }
     if (caught) bump('catchGames');
     state.stats.catchBest = Math.max(state.stats.catchBest ?? 0, caught);
@@ -208,7 +211,7 @@ function playMemory() {
       let reward = null;
       if (playsLeft('memoryPlays', MEMORY) > 0) {
         gameStatus().memoryPlays += 1;
-        reward = { ...MEMORY.reward, ...(moves <= MEMORY.sharpMoves ? MEMORY.sharpBonus : {}) };
+        reward = { ...MEMORY.reward, ...(moves <= MEMORY.sharpMoves ? MEMORY.sharpBonus : {}), tickets: TICKETS.memory };
         addReward(reward);
         addXp(XP.memory);
         save();

@@ -7,7 +7,7 @@ import {
   ALL_IDS, TYPES, TYPE_NAMES, GENERATIONS, rarityOf, idsOfType, hasTypes, hash,
 } from './data.js';
 import { grant, claimMilestones, entry } from './dex.js';
-import { ARTS, eventOfDay } from './banners.js';
+import { ARTS, themeEvent, mascotOfDay, isOpen } from './banners.js';
 
 const byRarity = (ids, rarity) => ids.filter((id) => rarityOf(id) === rarity);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -36,7 +36,7 @@ export function themeOfDay(date = todayKey()) {
 }
 
 function poolFor(bannerId) {
-  if (bannerId === 'event') return eventOfDay().ids;
+  if (bannerId === 'event') return themeEvent().ids;
   return bannerId === 'theme' ? themeOfDay().ids : ALL_IDS;
 }
 
@@ -84,15 +84,15 @@ function pullOne(bannerId, pool, forceRare) {
 
 // День маскота: замість покемона випадає його арт. Копії не рахуються, щоб не фармити ачівки
 function pullArt(mascot, forceRare) {
-  const { softStart, softStep, hard } = BANNERS.event.pity;
-  const n = state.pity.event + 1;
+  const { softStart, softStep, hard } = BANNERS.mascot.pity;
+  const n = state.pity.mascot + 1;
   let r = Math.random() * 100;
   let rarity = RARITY_ORDER.find((k) => (r -= ART_RARITY[k]) < 0) ?? 'common';
   if (forceRare && RARITY_ORDER.indexOf(rarity) < 2) rarity = 'rare';
   const pity = n >= hard || Math.random() * 100 < Math.max(0, n - softStart) * softStep;
   if (pity) rarity = 'legendary';
   const art = pick(ARTS.filter((a) => a.pokemon === mascot && a.rarity === rarity));
-  state.pity.event = rarity === 'legendary' ? 0 : n;
+  state.pity.mascot = rarity === 'legendary' ? 0 : n;
   state.stats.pulls += 1;
 
   const res = { id: mascot, art, rarity, shiny: false, autoShiny: false, isNew: !state.arts.includes(art.key), dust: 0, gems: 0, pity };
@@ -105,11 +105,12 @@ function pullArt(mascot, forceRare) {
 
 export function pull(bannerId, count) {
   const banner = BANNERS[bannerId];
+  if (!isOpen(bannerId)) return { ok: false, closed: true };
   const cost = count === 10 ? banner.cost10 : banner.cost1;
   if (!spend(banner.currency, cost)) return { ok: false, currency: banner.currency };
 
-  const pool = poolFor(bannerId);
-  const mascot = bannerId === 'event' ? eventOfDay().mascot : null;
+  const pool = bannerId === 'mascot' ? [] : poolFor(bannerId);
+  const mascot = bannerId === 'mascot' ? mascotOfDay().mascot : null;
   const results = [];
   for (let i = 0; i < count; i++) {
     const needRare = GUARANTEE_RARE_IN_X10 && count === 10 && i === 9

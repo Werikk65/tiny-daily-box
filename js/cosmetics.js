@@ -85,14 +85,17 @@ export const FRAMES = [
   // за ігри
   frame('yarn', 'epic', 'Клубочок', conic('#ff5f6d', '#ffe14d', '#52c66b', '#35b8e8', '#c465e0'), { need: { type: 'stat', key: 'threadWins', n: 10 }, deco: '🧶', anim: 'spin' }),
   frame('evolution', 'legendary', 'Повна еволюція', conic('#3dffc0', '#fff', '#a24be8', '#ffe066'), { need: { type: 'stat', key: 'mergeBest', n: 10 }, deco: '🧬', anim: 'spin' }),
-  frame('gallery-char', 'legendary', 'Галерея Чармандера', conic('#ff3d00', '#fff1a8', '#ff7a1a', '#fff'), { need: { type: 'arts', id: 4, n: 8 }, deco: '🎨', anim: 'spin' }),
-  frame('gallery-pip', 'legendary', 'Галерея Піплапа', conic('#1d4fa8', '#fff', '#3b8ef0', '#e8fbff'), { need: { type: 'arts', id: 393, n: 8 }, deco: '🐧', anim: 'spin' }),
+  frame('gallery-char', 'legendary', 'Галерея Чармандера', conic('#ff3d00', '#fff1a8', '#ff7a1a', '#fff'), { need: { type: 'arts', id: 4, n: 12 }, deco: '🎨', anim: 'spin' }),
+  frame('gallery-pip', 'legendary', 'Галерея Піплапа', conic('#1d4fa8', '#fff', '#3b8ef0', '#e8fbff'), { need: { type: 'arts', id: 393, n: 12 }, deco: '🐧', anim: 'spin' }),
 
   frame('champion', 'legendary', 'Рекордсменка', conic('#ffe066', '#ff4f81', '#ffe066', '#3bb8ff'), { need: { type: 'stat', key: 'mergeHigh', n: 15000 }, deco: '🥇', anim: 'spin' }),
   frame('weaver', 'legendary', 'Золоті рученьки', conic('#ff9ac1', '#ffe14d', '#9be8c9', '#c465e0'), { need: { type: 'stat', key: 'yarnWins', n: 20 }, deco: '🪡', anim: 'spin' }),
   frame('buttons', 'legendary', 'Королева ґудзиків', conic('#35c7a5', '#fff', '#ff8fc0', '#ffd22e'), { need: { type: 'stat', key: 'mosaicWins', n: 20 }, deco: '👑', anim: 'spin' }),
   frame('needle', 'epic', 'Сто тисяч стібків', conic('#c465e0', '#fff', '#35b8e8'), { need: { type: 'stat', key: 'yarnScore', n: 100000 }, deco: '🧵', anim: 'spin' }),
   frame('palette', 'epic', 'Художниця', conic('#ff5a5a', '#ffe14d', '#55c26a', '#4a8ff0'), { need: { type: 'stat', key: 'mosaicScore', n: 30000 }, deco: '🎨', anim: 'pulse' }),
+
+  frame('gallery-minc', 'legendary', 'Галерея Мінчіно', conic('#b9bfc9', '#fff', '#8f97a6', '#ffd1e3'), { need: { type: 'arts', id: 572, n: 8 }, deco: '🎀', anim: 'spin' }),
+  frame('gallery-cuti', 'legendary', 'Галерея К’ютіфлай', conic('#ffe14d', '#fff7c2', '#c9a227', '#b8f0ff'), { need: { type: 'arts', id: 742, n: 8 }, deco: '🌼', anim: 'spin' }),
 
   // за колекцію
   frame('flame', 'epic', 'Вогник Чармандера', conic('#ff3d00', '#ffd23f', '#ff7a1a', '#ffab24'), { need: { type: 'copies', id: 4, n: 5 }, deco: '🔥', anim: 'spin' }),

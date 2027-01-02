@@ -173,7 +173,7 @@ export function save() {
 }
 
 export function addReward(reward = {}) {
-  for (const k of ['stars', 'dust', 'gems']) {
+  for (const k of ['stars', 'dust', 'gems', 'tickets']) {
     if (reward[k]) state.wallet[k] += reward[k];
   }
 }

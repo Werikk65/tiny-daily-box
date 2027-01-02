@@ -73,7 +73,7 @@ export function playMosaic(ui, winReward) {
   const width = picture.rows[0].length;
   const { target, now } = deal(picture);
   const startWrong = now.filter((c, i) => c !== target[i]).length;
-  const par = Math.ceil(parMoves(width, target, now) * 1.3); // трохи запасу на помилки
+  const par = Math.ceil(parMoves(width, target, now) * 3); // щедрий поріг: грати має бути приємно
   const tray = []; // відкладені ґудзики
   let picked = null; // { cells: [...] } з поля або { color } з лотка
   let moves = 0;
@@ -103,7 +103,7 @@ export function playMosaic(ui, winReward) {
       el.classList.toggle('up', !!tray[i] && picked?.color === tray[i]);
     });
     $('#k-moves', root).textContent = `Ходів: ${moves}`;
-    const stars = moves <= par ? 3 : moves <= Math.ceil(par * 1.5) ? 2 : 1;
+    const stars = moves <= par ? 3 : moves <= Math.ceil(par * 1.7) ? 2 : 1;
     $('#k-left', root).textContent = `Лишилось: ${spots.filter((_, i) => wrong(i)).length} · на ⭐⭐⭐ вклади в ${par} ходів · зараз ${'⭐'.repeat(stars)}`;
   };
 
@@ -185,8 +185,8 @@ export function playMosaic(ui, winReward) {
   const finish = () => {
     if (!root.isConnected || root.hidden || tray.length || spots.some((_, i) => wrong(i))) return;
     busy = true;
-    const stars = moves <= par ? 3 : moves <= Math.ceil(par * 1.5) ? 2 : 1;
-    const score = startWrong * 10 + Math.max(0, 2000 - Math.max(0, moves - par) * 80);
+    const stars = moves <= par ? 3 : moves <= Math.ceil(par * 1.7) ? 2 : 1;
+    const score = startWrong * 10 + Math.max(0, 2000 - Math.max(0, moves - par) * 40);
     bump('mosaicWins');
     bump('mosaicScore', score);
     if (stars === 3) bump('mosaicPerfect');

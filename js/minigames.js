@@ -1,5 +1,5 @@
 // Залипальні ігри: 2048 з покемонами, клубочки та мозаїка.
-import { MERGE, YARN, MOSAIC, XP } from './config.js';
+import { MERGE, YARN, MOSAIC, XP, TICKETS } from './config.js';
 import { state, save, addReward, addXp, todayKey } from './state.js';
 import { nameOf, spriteUrl, artUrl } from './data.js';
 import { fire } from './triggers.js';
@@ -16,7 +16,7 @@ function winReward(playsKey, stars) {
   const config = playsKey === 'threadPlays' ? YARN : MOSAIC;
   if (ui.playsLeft(playsKey, config) <= 0) return null;
   ui.gameStatus()[playsKey] += 1;
-  const reward = config.rewards[stars - 1];
+  const reward = { ...config.rewards[stars - 1], tickets: playsKey === 'threadPlays' ? TICKETS.yarn : TICKETS.mosaic };
   addReward(reward);
   addXp(XP.puzzle);
   return reward;
@@ -74,6 +74,7 @@ function claimLoot() {
   }
   if (!steps) return;
   const reward = Object.fromEntries(Object.entries(MERGE.loot).map(([k, v]) => [k, v * steps]));
+  reward.tickets = TICKETS.mergeLoot * steps;
   addReward(reward);
   ui.toast(`Лут за очки: ${ui.rewardText(reward)}`);
 }
